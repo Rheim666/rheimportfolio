@@ -1,0 +1,30 @@
+---
+import type { GalleryItem, Category } from '../data/galleryItems';
+interface Props { items: GalleryItem[]; group: Category }
+const { items, group } = Astro.props;
+---
+<div class="gallery-fallback" data-gallery={group}>
+  {items.map((item) => (
+    <figure>
+      <button type="button" data-viewer-id={item.id} data-group={group} aria-label={`Open ${item.title}`}>
+        <img src={item.src} width={item.width} height={item.height} alt={item.alt} loading="lazy" style={`aspect-ratio:${item.width}/${item.height}`} />
+      </button>
+      <figcaption>
+        <strong>{item.title}</strong>
+        {item.caption && <span>{item.caption}</span>}
+        <small>{item.year} · {item.medium}</small>
+      </figcaption>
+    </figure>
+  ))}
+</div>
+
+<style>
+  .gallery-fallback { display: grid; gap: clamp(2rem, 5vw, 5rem); width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+  figure { margin: 0; }
+  figure button { display: block; width: 100%; padding: 0; border: 0; background: var(--plum); cursor: zoom-in; }
+  img { width: 100%; height: auto; object-fit: contain; }
+  figcaption { display: grid; gap: .35rem; padding-top: .75rem; }
+  figcaption strong { font-family: var(--font-display); font-size: clamp(1.25rem, 3vw, 2rem); }
+  figcaption span, figcaption small { line-height: 1.5; }
+  [data-live='true'] .gallery-fallback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

@@ -1,0 +1,112 @@
+---
+import Base from '../layouts/Base.astro';
+import GalleryFallback from '../components/GalleryFallback.astro';
+import Viewer from '../components/Viewer.astro';
+import SnowBackground from '../components/react/SnowBackground';
+import PressureTitle from '../components/react/PressureTitle';
+import { allWorks, colorized, bw, selfdev } from '../data/works';
+import { buildGalleryItems } from '../data/galleryItems';
+import { site, navLinks } from '../data/site';
+
+const colorItems = await buildGalleryItems(colorized);
+const bwItems = await buildGalleryItems(bw);
+const selfItems = await buildGalleryItems(selfdev);
+const allItems = await buildGalleryItems(allWorks);
+---
+<Base title={`${site.name} — Portfolio`}>
+  <nav class="site-nav" aria-label="Primary navigation">
+    {navLinks.map((link) => <a href={link.href} data-magnetic>{link.label}</a>)}
+  </nav>
+
+  <main>
+    <section id="home" class="hero" aria-labelledby="hero-title">
+      <SnowBackground client:visible />
+      <div class="hero-copy" data-reveal="rise">
+        <PressureTitle text="Portfolio" client:visible />
+        <h1 id="hero-title">{site.name}</h1>
+        <p>{site.tagline}</p>
+        <p>{site.intro}</p>
+      </div>
+      <a class="scroll-cue" href="#about">Explore</a>
+    </section>
+
+    <section id="about" class="about" aria-labelledby="about-title">
+      <h2 id="about-title" data-reveal="rise">About</h2>
+      <div class="about-copy">
+        {site.bio.map((paragraph) => <p data-reveal="rise">{paragraph}</p>)}
+      </div>
+      <div class="skills">
+        {site.skills.map((group) => (
+          <div data-reveal="fade">
+            <h3>{group.label}</h3>
+            <ul>{group.items.map((item) => <li>{item}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <div id="works">
+      <section id="colorized" class="colorized" aria-labelledby="colorized-title">
+        <h2 id="colorized-title" data-reveal="rise">Colorized</h2>
+        <GalleryFallback items={colorItems} group="colorized" />
+      </section>
+
+      <section id="bw" class="bw" aria-labelledby="bw-title">
+        <h2 id="bw-title" data-reveal="rise">Black &amp; White</h2>
+        <GalleryFallback items={bwItems} group="bw" />
+      </section>
+    </div>
+
+    <section id="selfdev" class="selfdev" aria-labelledby="selfdev-title">
+      <h2 id="selfdev-title" data-reveal="rise">Self-development</h2>
+      <GalleryFallback items={selfItems} group="selfdev" />
+    </section>
+
+    <section id="contact" class="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title" data-reveal="rise">Contact</h2>
+      <p class="contact-link"><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></p>
+      <p class="contact-link"><a href={`tel:${site.contact.phone.replace(/\s/g, '')}`}>{site.contact.phone}</a></p>
+      <div class="profiles">
+        {site.contact.profiles.map((profile) => <a href={profile.url} rel="noreferrer">{profile.label}</a>)}
+      </div>
+    </section>
+  </main>
+
+  <Viewer />
+  <script type="application/json" id="viewer-data" set:html={JSON.stringify(allItems)} />
+  <script>
+    import { initSmoothScroll } from '../scripts/motion/scroll';
+    import { initReveals } from '../scripts/motion/reveal';
+    import { initViewer } from '../scripts/viewer';
+    initSmoothScroll();
+    initReveals();
+    initViewer();
+  </script>
+</Base>
+
+<style>
+  .site-nav { position: fixed; z-index: 40; left: 50%; bottom: 1.25rem; transform: translateX(-50%); display: flex; gap: .25rem; padding: .35rem; border: 1px solid color-mix(in srgb, var(--pink) 25%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--plum-deep) 84%, transparent); backdrop-filter: blur(12px); }
+  .site-nav a { padding: .55rem .8rem; text-decoration: none; border-radius: 999px; font-size: .78rem; }
+  .hero { position: relative; display: grid; place-items: center; text-align: center; padding: 6rem 1.25rem 7rem; background: radial-gradient(circle at 50% 30%, var(--plum), var(--plum-deep)); }
+  .hero p:first-child { font-family: var(--font-pressure); font-size: clamp(4rem, 14vw, 10rem); margin: 0; color: var(--pink); }
+  .hero-copy { position: relative; z-index: 2; }
+  h1, h2 { font-family: var(--font-display); }
+  h1 { font-size: clamp(2rem, 6vw, 5rem); margin: .25rem 0; }
+  h2 { font-size: clamp(3rem, 8vw, 7rem); text-align: center; }
+  .scroll-cue { position: absolute; bottom: 5rem; }
+  .about, .colorized, .bw, .selfdev, .contact { display: grid; align-content: center; padding: 7rem 1.25rem 8rem; }
+  .about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; }
+  .about h2 { grid-column: 1 / -1; }
+  .about-copy { max-width: 36rem; }
+  .about-copy p { font-size: clamp(1.1rem, 2vw, 1.5rem); line-height: 1.7; }
+  .skills { display: grid; gap: 2rem; }
+  .skills ul { list-style: none; padding: 0; }
+  .skills li { font-size: clamp(1.2rem, 2.5vw, 2.2rem); border-bottom: 1px solid currentColor; padding: .4rem 0; }
+  .colorized { background: var(--plum-deep); }
+  .bw { background: var(--blush); color: var(--plum-deep); }
+  .selfdev { background: var(--plum); }
+  .contact { text-align: center; background: var(--plum-deep); }
+  .contact-link { margin: .5rem; font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 4rem); }
+  .profiles { display: flex; justify-content: center; gap: 1.5rem; }
+  @media (max-width: 700px) { .site-nav { width: calc(100% - 24px); justify-content: space-around; } .site-nav a { padding-inline: .45rem; } .about { grid-template-columns: 1fr; } }
+</style>

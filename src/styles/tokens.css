@@ -1,0 +1,14 @@
+:root {
+  --plum-deep: #241a22;
+  --plum: #372d36;
+  --pink: #e5a9bf;
+  --blush: #fddddd;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Inter', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-pressure: 'Roboto Flex', sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-1: 0.4s;
+  --dur-2: 0.8s;
+  --dur-3: 1.2s;
+}

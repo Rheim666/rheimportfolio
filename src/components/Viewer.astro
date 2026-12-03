@@ -1,0 +1,31 @@
+<dialog id="artwork-viewer" aria-labelledby="viewer-title" aria-modal="true">
+  <button class="viewer-close" type="button" aria-label="Close artwork viewer">Close</button>
+  <button class="viewer-prev" type="button" aria-label="Previous artwork">←</button>
+  <div class="viewer-stage">
+    <img id="viewer-image" alt="" />
+  </div>
+  <aside class="viewer-copy">
+    <h2 id="viewer-title"></h2>
+    <p id="viewer-meta"></p>
+    <p id="viewer-description"></p>
+  </aside>
+  <button class="viewer-next" type="button" aria-label="Next artwork">→</button>
+  <div class="zoom-controls" hidden>
+    <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+    <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+  </div>
+</dialog>
+
+<style>
+  dialog { width: min(1180px, calc(100vw - 32px)); max-height: calc(100svh - 32px); border: 0; padding: 0; color: var(--blush); background: color-mix(in srgb, var(--plum-deep) 94%, transparent); box-shadow: 0 30px 100px rgba(0,0,0,.5); }
+  dialog::backdrop { background: rgba(36,26,34,.88); backdrop-filter: blur(12px); }
+  dialog[open] { display: grid; grid-template-columns: 56px 1fr 260px 56px; align-items: center; }
+  .viewer-stage { min-width: 0; height: min(82svh, 760px); display: grid; place-items: center; overflow: hidden; }
+  .viewer-stage img { width: auto; height: auto; max-width: 100%; max-height: 82svh; object-fit: contain; }
+  .viewer-copy { padding: 1.5rem; align-self: end; }
+  .viewer-copy h2 { text-align: left; font-size: clamp(1.8rem, 4vw, 3.5rem); }
+  .viewer-close { position: absolute; right: 1rem; top: 1rem; z-index: 2; }
+  .viewer-prev, .viewer-next { border: 0; background: transparent; color: inherit; font-size: 2rem; cursor: pointer; }
+  .zoom-controls { position: absolute; left: 1rem; bottom: 1rem; }
+  @media (max-width: 700px) { dialog[open] { grid-template-columns: 44px 1fr 44px; grid-template-rows: minmax(55svh, 1fr) auto; } .viewer-copy { grid-column: 1 / -1; grid-row: 2; padding: 1rem; } .viewer-stage { grid-column: 2; grid-row: 1; height: 55svh; } .viewer-prev { grid-column: 1; } .viewer-next { grid-column: 3; } }
+</style>

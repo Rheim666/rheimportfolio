@@ -1,0 +1,24 @@
+---
+import '../styles/global.css';
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/roboto-flex';
+import '@fontsource/jetbrains-mono/400.css';
+
+interface Props { title: string; description?: string }
+const { title, description = 'Portfolio of Rhazzel Akemie L. Dueñas' } = Astro.props;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <script is:inline>document.documentElement.classList.add('js')</script>
+  </head>
+  <body data-theme="dark">
+    <slot />
+  </body>
+</html>
