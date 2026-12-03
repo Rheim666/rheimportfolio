@@ -4,6 +4,11 @@ import GalleryFallback from '../components/GalleryFallback.astro';
 import Viewer from '../components/Viewer.astro';
 import SnowBackground from '../components/react/SnowBackground';
 import PressureTitle from '../components/react/PressureTitle';
+import SpiralGallery from '../components/react/SpiralGallery';
+import FlexRow from '../components/react/FlexRow';
+import CircleGallery from '../components/react/CircleGallery';
+import PillNavBar from '../components/react/PillNavBar';
+import TechTitle from '../components/react/TechTitle';
 import { allWorks, colorized, bw, selfdev } from '../data/works';
 import { buildGalleryItems } from '../data/galleryItems';
 import { site, navLinks } from '../data/site';
@@ -14,9 +19,7 @@ const selfItems = await buildGalleryItems(selfdev);
 const allItems = await buildGalleryItems(allWorks);
 ---
 <Base title={`${site.name} — Portfolio`}>
-  <nav class="site-nav" aria-label="Primary navigation">
-    {navLinks.map((link) => <a href={link.href} data-magnetic>{link.label}</a>)}
-  </nav>
+  <div class="site-nav"><PillNavBar links={navLinks} client:load /></div>
 
   <main>
     <section id="home" class="hero" aria-labelledby="hero-title">
@@ -31,7 +34,7 @@ const allItems = await buildGalleryItems(allWorks);
     </section>
 
     <section id="about" class="about" aria-labelledby="about-title">
-      <h2 id="about-title" data-reveal="rise">About</h2>
+      <TechTitle text="About" as="h2" id="about-title" client:visible />
       <div class="about-copy">
         {site.bio.map((paragraph) => <p data-reveal="rise">{paragraph}</p>)}
       </div>
@@ -47,23 +50,26 @@ const allItems = await buildGalleryItems(allWorks);
 
     <div id="works">
       <section id="colorized" class="colorized" aria-labelledby="colorized-title">
-        <h2 id="colorized-title" data-reveal="rise">Colorized</h2>
+        <TechTitle text="Colorized" as="h2" id="colorized-title" client:visible />
+        <SpiralGallery items={colorItems} group="colorized" client:visible />
         <GalleryFallback items={colorItems} group="colorized" />
       </section>
 
       <section id="bw" class="bw" aria-labelledby="bw-title">
-        <h2 id="bw-title" data-reveal="rise">Black &amp; White</h2>
+        <TechTitle text="Black &amp; White" as="h2" id="bw-title" client:visible />
+        <FlexRow items={bwItems} group="bw" client:visible />
         <GalleryFallback items={bwItems} group="bw" />
       </section>
     </div>
 
     <section id="selfdev" class="selfdev" aria-labelledby="selfdev-title">
-      <h2 id="selfdev-title" data-reveal="rise">Self-development</h2>
+      <TechTitle text="Self-development" as="h2" id="selfdev-title" client:visible />
+      <CircleGallery items={selfItems} group="selfdev" client:visible />
       <GalleryFallback items={selfItems} group="selfdev" />
     </section>
 
     <section id="contact" class="contact" aria-labelledby="contact-title">
-      <h2 id="contact-title" data-reveal="rise">Contact</h2>
+      <TechTitle text="Contact" as="h2" id="contact-title" client:visible />
       <p class="contact-link"><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></p>
       <p class="contact-link"><a href={`tel:${site.contact.phone.replace(/\s/g, '')}`}>{site.contact.phone}</a></p>
       <div class="profiles">
@@ -78,6 +84,15 @@ const allItems = await buildGalleryItems(allWorks);
     import { initSmoothScroll } from '../scripts/motion/scroll';
     import { initReveals } from '../scripts/motion/reveal';
     import { initViewer } from '../scripts/viewer';
+    const updateTheme = () => {
+      const bw = document.querySelector('#bw')?.getBoundingClientRect();
+      const colorized = document.querySelector('#colorized')?.getBoundingClientRect();
+      const selfdev = document.querySelector('#selfdev')?.getBoundingClientRect();
+      if (bw && bw.top <= innerHeight * 0.45 && bw.bottom >= 0) document.body.dataset.theme = 'light';
+      else document.body.dataset.theme = 'dark';
+    };
+    addEventListener('scroll', updateTheme, { passive: true });
+    updateTheme();
     initSmoothScroll();
     initReveals();
     initViewer();
@@ -108,5 +123,10 @@ const allItems = await buildGalleryItems(allWorks);
   .contact { text-align: center; background: var(--plum-deep); }
   .contact-link { margin: .5rem; font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 4rem); }
   .profiles { display: flex; justify-content: center; gap: 1.5rem; }
+  section[data-live='true'] > .gallery-fallback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .spiral-live, .flex-live, .circle-live { width: 100%; height: min(72svh, 720px); min-height: 420px; }
+  .spiral-live .infinite-spiral { width: 100%; height: 100%; }
+  .flex-live .flex-carousel { width: 100%; height: 100%; }
+  .circle-live .circular-gallery { width: 100%; height: 100%; }
   @media (max-width: 700px) { .site-nav { width: calc(100% - 24px); justify-content: space-around; } .site-nav a { padding-inline: .45rem; } .about { grid-template-columns: 1fr; } }
 </style>

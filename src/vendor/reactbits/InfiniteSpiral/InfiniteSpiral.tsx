@@ -30,6 +30,7 @@ const InfiniteSpiral = ({
   pauseOnHover = true,
   imageFit = 'cover',
   grayscale = 0,
+  onItemClick,
   className = ''
 }) => {
   const rootRef = useRef(null);
@@ -223,10 +224,14 @@ const InfiniteSpiral = ({
       onPointerUp={stopDragging}
       onPointerCancel={stopDragging}
       onClickCapture={event => {
-        if (!dragMovedRef.current) return;
-        event.preventDefault();
-        event.stopPropagation();
-        dragMovedRef.current = false;
+        if (dragMovedRef.current) {
+          event.preventDefault();
+          event.stopPropagation();
+          dragMovedRef.current = false;
+          return;
+        }
+        const card = event.target instanceof Element ? event.target.closest('[data-spiral-index]') : null;
+        if (card) onItemClick?.(normalizedItems[Number(card.getAttribute('data-spiral-index'))], Number(card.getAttribute('data-spiral-index')));
       }}
     >
       <div className="infinite-spiral__stage" role="list" aria-label="Infinite spiral gallery">
@@ -244,6 +249,8 @@ const InfiniteSpiral = ({
               target={item.target}
               rel={item.target === '_blank' ? 'noreferrer' : undefined}
               role="listitem"
+              tabIndex={0}
+              data-spiral-index={index}
               aria-label={item.label ?? item.alt}
             >
               <img
