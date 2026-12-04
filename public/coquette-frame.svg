@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" fill="none">
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#f9dce4"/>
+      <stop offset=".5" stop-color="#f8e9e9"/>
+      <stop offset="1" stop-color="#edc5d2"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#281c29"/>
+      <stop offset=".5" stop-color="#533647"/>
+      <stop offset="1" stop-color="#201722"/>
+    </linearGradient>
+    <linearGradient id="pink-ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#fff0f3"/>
+      <stop offset=".5" stop-color="#e99db6"/>
+      <stop offset="1" stop-color="#bd718e"/>
+    </linearGradient>
+    <radialGradient id="petal">
+      <stop stop-color="#fff8f8"/>
+      <stop offset="1" stop-color="#e993ad"/>
+    </radialGradient>
+    <pattern id="grain" width="38" height="38" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="8" r="1" fill="#9c5e78" opacity=".14"/>
+      <circle cx="27" cy="29" r=".8" fill="#fff" opacity=".38"/>
+      <path d="M17 3v3m-1.5-1.5h3" stroke="#fff" stroke-width=".7" opacity=".35"/>
+    </pattern>
+    <g id="bow">
+      <path d="M-8 0C-34-35-70-47-75-22c-4 19 18 32 59 34-28 15-46 36-32 48C-34 74-8 30-3 8Z" fill="url(#ribbon)" stroke="#d88ea9" stroke-width="2"/>
+      <path d="M8 0c26-35 62-47 67-22 4 19-18 32-59 34 28 15 46 36 32 48C34 74 8 30 3 8Z" fill="url(#ribbon)" stroke="#d88ea9" stroke-width="2"/>
+      <path d="m-8 6-16 70 21-14 8 27 9-77M8 6l16 70-21-14-8 27-9-77" fill="url(#pink-ribbon)" stroke="#432a3a" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M-13 0c-3-13 4-20 13-14C9-20 16-13 13 0c-1 8-7 12-13 15C-6 12-12 8-13 0Z" fill="#efb2c4" stroke="#fff0f3" stroke-width="2"/>
+      <path d="M-8-4c3-4 8-4 11-1" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+    </g>
+    <g id="flower">
+      <ellipse cy="-19" rx="8" ry="17" fill="url(#petal)"/>
+      <ellipse cy="-19" rx="8" ry="17" fill="url(#petal)" transform="rotate(60)"/>
+      <ellipse cy="-19" rx="8" ry="17" fill="url(#petal)" transform="rotate(120)"/>
+      <ellipse cy="-19" rx="8" ry="17" fill="url(#petal)" transform="rotate(180)"/>
+      <ellipse cy="-19" rx="8" ry="17" fill="url(#petal)" transform="rotate(240)"/>
+      <ellipse cy="-19" rx="8" ry="17" fill="url(#petal)" transform="rotate(300)"/>
+      <circle r="6" fill="#9b5b73"/>
+      <circle r="2" fill="#ffe5eb"/>
+    </g>
+    <g id="heart">
+      <path d="M0 25-23 5C-47-18-15-39 0-17 15-39 47-18 23 5Z" fill="url(#pink-ribbon)" stroke="#fff0f4" stroke-width="2"/>
+      <path d="M-15-16c5-5 12-4 16 1" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    </g>
+  </defs>
+  <path fill="url(#paper)" d="M0 0h1440v960H0z"/>
+  <path fill="url(#grain)" d="M0 0h1440v960H0z"/>
+  <path d="M0 0h1440v38c-65 4-77-24-130-15s-67 41-130 28-68-42-126-34-68 45-132 31-73-41-135-29-68 46-128 31S681 7 620 22 547 66 485 51 414 6 350 22s-65 45-125 33S150 9 91 23 32 46 0 39Z" fill="url(#ribbon)"/>
+  <path d="M0 960v-43c66-4 77 24 130 15s67-41 130-28 68 42 126 34 68-45 132-31 73 41 135 29 68-46 128-31 73 44 134 29 73-44 133-29 65 45 125 33 75-38 107-32v54Z" fill="url(#ribbon)"/>
+  <path d="M0 46c73 22 94-45 163-26s65 72 133 57 53-69 123-58 72 68 142 54 62-54 123-43M1440 72c-71 21-92-44-160-25s-66 72-133 56-55-68-124-57-73 67-143 53" stroke="url(#pink-ribbon)" stroke-width="15" opacity=".85"/>
+  <path d="M0 913c74-22 94 45 163 26s65-72 133-57 53 69 123 58 72-68 142-54 62 54 123 43M1440 887c-71-21-92 44-160 25s-66-72-133-56-55 68-124 57-73-67-143-53" stroke="url(#pink-ribbon)" stroke-width="15" opacity=".85"/>
+  <path d="M-20 248C42 230 52 178 23 143 5 121-4 97 5 76m1455 173c-62-18-72-70-43-105 18-22 27-46 18-67M-13 789c61 19 72 70 43 105-18 22-27 46-18 67m1455-172c-61 19-72 70-43 105 18 22 27 46 18 67" stroke="#c77c98" stroke-width="5" opacity=".58"/>
+  <path d="M22 229c27-17 37-41 25-61M1418 230c-27-17-37-41-25-61M22 731c27 17 37 41 25 61m1371-61c-27 17-37 41-25 61" stroke="#fff4f5" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <use href="#bow" transform="translate(122 116) rotate(-17) scale(.8)"/>
+  <use href="#bow" transform="translate(1310 112) rotate(18) scale(.9)"/>
+  <use href="#bow" transform="translate(140 848) rotate(15) scale(.88)"/>
+  <use href="#bow" transform="translate(1306 840) rotate(-16) scale(.84)"/>
+  <use href="#flower" transform="translate(66 338) scale(1.5)"/>
+  <use href="#flower" transform="translate(1370 338) scale(1.25)"/>
+  <use href="#flower" transform="translate(57 625) scale(.95)"/>
+  <use href="#flower" transform="translate(1386 620) scale(1.45)"/>
+  <use href="#flower" transform="translate(390 64) scale(.55)"/>
+  <use href="#flower" transform="translate(1060 895) scale(.6)"/>
+  <use href="#heart" transform="translate(215 275) scale(.5) rotate(-15)"/>
+  <use href="#heart" transform="translate(1240 278) scale(.42) rotate(14)"/>
+  <use href="#heart" transform="translate(268 710) scale(.37) rotate(12)"/>
+  <use href="#heart" transform="translate(1170 690) scale(.55) rotate(-10)"/>
+  <path d="m273 120 7 18 19 1-15 12 5 18-16-11-16 11 5-18-15-12 19-1Zm893 7 5 14 15 1-12 9 4 14-12-8-12 8 4-14-12-9 15-1Zm-978 610 6 15 16 1-13 10 5 15-14-9-13 9 5-15-13-10 16-1Zm1010-58 5 13 14 1-11 8 4 13-12-8-12 8 4-13-11-8 14-1Z" fill="#3c2938" stroke="#edb4c5" stroke-width="2"/>
+  <g fill="#fff6f7">
+    <path d="M184 445v24m-12-12h24" stroke="#fff6f7" stroke-width="3"/>
+    <path d="M1262 455v20m-10-10h20" stroke="#fff6f7" stroke-width="2"/>
+    <path d="M326 832v17m-9-8h18" stroke="#fff6f7" stroke-width="2"/>
+    <path d="M1092 94v18m-9-9h18" stroke="#fff6f7" stroke-width="2"/>
+  </g>
+  <g fill="#bd718e" opacity=".8">
+    <circle cx="205" cy="181" r="4"/><circle cx="1235" cy="182" r="4"/>
+    <circle cx="330" cy="785" r="3"/><circle cx="1080" cy="754" r="3"/>
+    <circle cx="75" cy="493" r="3"/><circle cx="1361" cy="498" r="3"/>
+  </g>
+</svg>

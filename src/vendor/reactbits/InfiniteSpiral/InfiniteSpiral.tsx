@@ -29,6 +29,8 @@ const InfiniteSpiral = ({
   edgeBlur = 6,
   pauseOnHover = true,
   imageFit = 'cover',
+  preloadImages = false,
+  sizeMultiplier = 1,
   grayscale = 0,
   onItemClick,
   className = ''
@@ -41,8 +43,13 @@ const InfiniteSpiral = ({
   const hoveredRef = useRef(false);
   const visibleRef = useRef(true);
   const draggingRef = useRef(false);
+  const wakeRef = useRef(() => {});
   const lastPointerYRef = useRef(0);
+  const startPointerYRef = useRef(0);
   const dragMovedRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const clickResetRef = useRef(0);
+  const pressedCardIndexRef = useRef(-1);
 
   const normalizedItems = useMemo(
     () =>
@@ -59,21 +66,38 @@ const InfiniteSpiral = ({
     if (!root || normalizedItems.length === 0) return;
 
     let frameId;
-    let previousTime = performance.now();
+    let previousTime = 0;
+    let visible = false;
+    let alive = true;
     let bounds = root.getBoundingClientRect();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scrollEnabled = animationMode === 'scroll' || animationMode === 'all';
     const scrollSpeedMultiplier = Math.max(speed, 0) / 0.55;
     let lastScrollY = window.scrollY;
 
+    const wake = () => {
+      if (!frameId && visible && !document.hidden && alive) {
+        previousTime = performance.now();
+        frameId = requestAnimationFrame(render);
+      }
+    };
+
     const resizeObserver = new ResizeObserver(() => {
       bounds = root.getBoundingClientRect();
+      wake();
     });
     resizeObserver.observe(root);
 
     const intersectionObserver = new IntersectionObserver(
       ([entry]) => {
-        visibleRef.current = entry.isIntersecting;
+        visible = entry.isIntersecting;
+        visibleRef.current = visible;
+        if (visible) {
+          wake();
+        } else if (frameId) {
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
       },
       { threshold: 0.02 }
     );
@@ -89,10 +113,22 @@ const InfiniteSpiral = ({
         -1.5,
         1.5
       );
+      wake();
+    };
+    const handleVisibility = () => {
+      if (document.hidden && frameId) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+      } else {
+        wake();
+      }
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibility);
 
     const render = time => {
+      frameId = 0;
+      if (!visible || document.hidden || !alive) return;
       const delta = Math.min((time - previousTime) / 1000, 0.05);
       previousTime = time;
 
@@ -114,7 +150,7 @@ const InfiniteSpiral = ({
       const half = count / 2;
       const width = Math.max(bounds.width, 1);
       const height = Math.max(bounds.height, 1);
-      const fit = Math.min(1, width / (cardWidth * 2.8), height / (cardHeight * 2.35));
+      const fit = Math.min(1, width / (cardWidth * 2.8), height / (cardHeight * 2.35)) * sizeMultiplier;
       const responsiveRadius = Math.min(radius, Math.max(72, width * 0.36)) * fit;
       const fadeStart = clamp(1 - edgeFade, 0, 0.98);
       const turnSize = Math.max(cardsPerTurn, 1);
@@ -143,16 +179,25 @@ const InfiniteSpiral = ({
         card.style.pointerEvents = opacity > 0.25 ? 'auto' : 'none';
       });
 
-      frameId = requestAnimationFrame(render);
+      const autoAnimating = autoEnabled && !reducedMotion.matches && !motionPaused && speed > 0;
+      const settling =
+        Math.abs(targetProgressRef.current - progressRef.current) > 0.001 ||
+        Math.abs(autoSpeedRef.current) > 0.001;
+      if (visible && !document.hidden && (autoAnimating || settling || draggingRef.current)) {
+        frameId = requestAnimationFrame(render);
+      }
     };
 
-    frameId = requestAnimationFrame(render);
+    wakeRef.current = wake;
 
     return () => {
-      cancelAnimationFrame(frameId);
+      alive = false;
+      if (frameId) cancelAnimationFrame(frameId);
+      wakeRef.current = () => {};
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       window.removeEventListener('scroll', handleScroll);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [
     normalizedItems,
@@ -178,12 +223,12 @@ const InfiniteSpiral = ({
     '--infinite-spiral-card-width': `${cardWidth}px`,
     '--infinite-spiral-card-height': `${cardHeight}px`,
     '--infinite-spiral-card-radius': `${cardRadius}px`,
-    cursor: animationMode === 'drag' || animationMode === 'all' ? 'grab' : 'default',
-    touchAction: animationMode === 'drag' || animationMode === 'all' ? 'pan-x' : 'auto',
-    userSelect: animationMode === 'drag' || animationMode === 'all' ? 'none' : 'auto'
+    cursor: animationMode === 'drag' || animationMode === 'all' || animationMode === 'scroll' ? 'grab' : 'default',
+    touchAction: animationMode === 'drag' || animationMode === 'all' || animationMode === 'scroll' ? 'pan-y' : 'auto',
+    userSelect: animationMode === 'drag' || animationMode === 'all' || animationMode === 'scroll' ? 'none' : 'auto'
   };
 
-  const dragEnabled = animationMode === 'drag' || animationMode === 'all';
+  const dragEnabled = animationMode === 'drag' || animationMode === 'all' || animationMode === 'scroll';
 
   const stopDragging = event => {
     if (!draggingRef.current) return;
@@ -201,37 +246,68 @@ const InfiniteSpiral = ({
       style={rootStyle}
       onMouseEnter={() => {
         hoveredRef.current = true;
+        wakeRef.current();
       }}
       onMouseLeave={() => {
         hoveredRef.current = false;
+        wakeRef.current();
       }}
       onPointerDown={event => {
         if (!dragEnabled || event.button !== 0) return;
         draggingRef.current = true;
         dragMovedRef.current = false;
+        suppressClickRef.current = false;
+        window.clearTimeout(clickResetRef.current);
+        const pressedCard = event.target instanceof Element ? event.target.closest('[data-spiral-index]') : null;
+        pressedCardIndexRef.current = pressedCard ? Number(pressedCard.getAttribute('data-spiral-index')) : -1;
+        startPointerYRef.current = event.clientY;
         lastPointerYRef.current = event.clientY;
         targetProgressRef.current = progressRef.current;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        event.currentTarget.style.cursor = 'grabbing';
+        wakeRef.current();
       }}
       onPointerMove={event => {
         if (!draggingRef.current) return;
         const pointerDelta = event.clientY - lastPointerYRef.current;
         lastPointerYRef.current = event.clientY;
-        if (Math.abs(pointerDelta) > 0.5) dragMovedRef.current = true;
+        if (!dragMovedRef.current && Math.abs(event.clientY - startPointerYRef.current) >= 7) {
+          dragMovedRef.current = true;
+          suppressClickRef.current = true;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          event.currentTarget.style.cursor = 'grabbing';
+        }
+        if (!dragMovedRef.current) return;
         targetProgressRef.current -= pointerDelta / Math.max(verticalSpacing, 1);
+        wakeRef.current();
       }}
-      onPointerUp={stopDragging}
-      onPointerCancel={stopDragging}
+      onPointerUp={event => {
+        stopDragging(event);
+        wakeRef.current();
+        if (suppressClickRef.current) {
+          clickResetRef.current = window.setTimeout(() => {
+            suppressClickRef.current = false;
+          }, 120);
+        }
+      }}
+      onPointerCancel={event => {
+        stopDragging(event);
+        dragMovedRef.current = false;
+        suppressClickRef.current = false;
+        pressedCardIndexRef.current = -1;
+        wakeRef.current();
+      }}
       onClickCapture={event => {
-        if (dragMovedRef.current) {
+        if (suppressClickRef.current) {
           event.preventDefault();
           event.stopPropagation();
           dragMovedRef.current = false;
+          suppressClickRef.current = false;
+          window.clearTimeout(clickResetRef.current);
           return;
         }
         const card = event.target instanceof Element ? event.target.closest('[data-spiral-index]') : null;
-        if (card) onItemClick?.(normalizedItems[Number(card.getAttribute('data-spiral-index'))], Number(card.getAttribute('data-spiral-index')));
+        const index = card ? Number(card.getAttribute('data-spiral-index')) : pressedCardIndexRef.current;
+        pressedCardIndexRef.current = -1;
+        if (index >= 0) onItemClick?.(normalizedItems[index], index);
       }}
     >
       <div className="infinite-spiral__stage" role="list" aria-label="Infinite spiral gallery">
@@ -252,12 +328,17 @@ const InfiniteSpiral = ({
               tabIndex={0}
               data-spiral-index={index}
               aria-label={item.label ?? item.alt}
+              onKeyDown={event => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                onItemClick?.(normalizedItems[index], index);
+              }}
             >
               <img
                 className="infinite-spiral__image"
                 src={item.src}
                 alt={item.alt}
-                loading={index < 6 ? 'eager' : 'lazy'}
+                loading={preloadImages ? 'eager' : 'lazy'}
                 draggable={false}
                 style={{
                   width: cardWidth,

@@ -1,46 +1,31 @@
-# Astro Starter Kit: Basics
+# Rheim's Portfolio
+
+An interactive portfolio for Rhazzel Akemie L. Dueñas, built with Astro, React, and TypeScript.
+
+## Local development
+
+Requires Node.js 22 or later.
 
 ```sh
-npm create astro@latest -- --template basics
+npm ci
+npm run dev
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Validation
 
-## 🚀 Project Structure
-
-Inside of your Astro project, you'll see the following folders and files:
-
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+```sh
+npm test
+npm run test:e2e
+npm run build
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+## Deploy to GitHub Pages
 
-## 🧞 Commands
+This repository is configured for a GitHub Pages project site named `rheimportfolio`. Astro automatically uses `/rheimportfolio/` as the base path in GitHub Actions, while local development stays at `/`.
 
-All commands are run from the root of the project, from a terminal:
+1. Create a GitHub repository named `rheimportfolio`. If you are using GitHub Pages on the free plan, make it public.
+2. Push this local repository's `master` branch to the new GitHub repository.
+3. In the GitHub repository, open **Settings → Pages** and set the build and deployment source to **GitHub Actions**.
+4. The workflow builds the site and deploys `dist/` to GitHub Pages after each push to `master` or `main`.
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+Your site will be available at `https://<your-username>.github.io/rheimportfolio/` after the workflow completes.

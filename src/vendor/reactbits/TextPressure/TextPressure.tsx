@@ -50,7 +50,7 @@ const getRipplePressure = (ripples, point, now, span) => {
 const TextPressure = ({
   text = 'Compressa',
   fontFamily = 'Roboto Flex',
-  fontUrl = '',
+  fontUrl = 'https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&display=swap',
 
   width = true,
   weight = true,
@@ -192,7 +192,7 @@ const TextPressure = ({
 
     const resize = () => {
       const { width: containerW, height: containerH } = container.getBoundingClientRect();
-      const nextFontSize = Math.max(chars.length ? containerW / (chars.length / 2) : minFontSize, minFontSize);
+      const nextFontSize = Math.max(chars.length ? containerW / (chars.length * 0.72) : minFontSize, minFontSize);
       setFontSize(nextFontSize);
       setScaleY(scale && containerH > 0 ? containerH / nextFontSize : 1);
     };
@@ -260,7 +260,9 @@ const TextPressure = ({
         const center = centers[i];
         if (!span || !center) return;
 
-        let pressure = clamp01(1 - dist(mouse, center) / maxDist);
+        let pressure = cursor.seen
+          ? 0.38 + clamp01(1 - dist(mouse, center) / maxDist) * 0.62
+          : 0.55;
         if (idling) {
           const position = (center.x - titleRect.left) / Math.max(titleRect.width, 1);
           const resting = getIdlePressure(idleMode, position, clock, spread);
@@ -271,8 +273,8 @@ const TextPressure = ({
           pressure = 1 - (1 - pressure) * (1 - swell);
         }
 
-        const wdth = options.width ? Math.floor(5 + 200 * pressure) : 100;
-        const wght = options.weight ? Math.floor(100 + 900 * pressure) : 400;
+        const wdth = options.width ? Math.floor(90 + 55 * pressure) : 100;
+        const wght = options.weight ? Math.floor(450 + 450 * pressure) : 400;
         const italVal = options.italic ? pressure.toFixed(2) : '0';
         const alphaVal = options.alpha ? pressure.toFixed(2) : '';
         const tint = Math.round((1 - (1 - pressure) * (1 - pressure)) * 100);

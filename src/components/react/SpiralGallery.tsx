@@ -2,56 +2,76 @@ import { useEffect, useRef, useState } from 'react';
 import InfiniteSpiral from '../../vendor/reactbits/InfiniteSpiral/InfiniteSpiral';
 import type { GalleryProps } from './types';
 import { reportCards } from './reportCards';
+import { useReducedMotion } from './hooks';
 
 export default function SpiralGallery({ items, group }: GalleryProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [nearViewport, setNearViewport] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const reducedMotion = useReducedMotion();
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.15 });
+    const media = window.matchMedia('(max-width: 700px)');
+    const updateMobile = () => setMobile(media.matches);
+    updateMobile();
+    media.addEventListener('change', updateMobile);
+    if (reducedMotion) {
+      return () => media.removeEventListener('change', updateMobile);
+    }
+    const observer = new IntersectionObserver(([entry]) => setNearViewport(entry.isIntersecting), {
+      rootMargin: '900px 0px',
+      threshold: 0
+    });
     observer.observe(host);
-    return () => observer.disconnect();
-  }, []);
+    return () => {
+      observer.disconnect();
+      media.removeEventListener('change', updateMobile);
+    };
+  }, [reducedMotion]);
+
   useEffect(() => {
     const host = hostRef.current;
-    if (!host) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    host.closest('section')?.setAttribute('data-live', 'true');
-    const timeout = window.setTimeout(() => {
+    if (!host || !nearViewport || reducedMotion) return;
+    const section = host.closest('section');
+    section?.setAttribute('data-live', 'true');
+    const frame = requestAnimationFrame(() => {
       const cards = items.map((item) => {
-        const scale = Math.min(210 / item.width, 280 / item.height);
+        const scale = Math.min(320 / item.width, 430 / item.height);
         return { id: item.id, w: item.width * scale, h: item.height * scale, rot: 0 };
       });
       if (cards.length) reportCards(host, cards);
-      host.querySelectorAll('canvas').forEach((canvas) => canvas.setAttribute('data-live', 'true'));
-    }, 500);
-    return () => window.clearTimeout(timeout);
-  }, [visible, items]);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      section?.removeAttribute('data-live');
+    };
+  }, [items, nearViewport, reducedMotion]);
 
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  if (reducedMotion) return null;
   const spiralItems = items.map((item) => ({ id: item.id, src: item.src, alt: item.alt, label: item.title }));
   return (
     <div ref={hostRef} className="spiral-live" data-group={group}>
-      <InfiniteSpiral
-        items={spiralItems}
-        speed={0.22}
-        direction="up"
-        animationMode="auto"
-        radius={150}
-        cardWidth={210}
-        cardHeight={280}
-        verticalSpacing={72}
-        cardsPerTurn={5}
-        cardRadius={12}
-        edgeFade={0.45}
-        edgeBlur={2}
-        imageFit="contain"
-        onItemClick={(item: { id?: string }) => {
-          if (!item.id) return;
-          document.dispatchEvent(new CustomEvent('viewer:open', { detail: { id: item.id, group } }));
-        }}
-      />
+      {nearViewport && <InfiniteSpiral
+          sizeMultiplier={mobile ? 1.65 : 1.1}
+          items={spiralItems}
+          speed={0.22}
+          direction="up"
+          animationMode="scroll"
+          radius={mobile ? 240 : 230}
+          cardWidth={mobile ? 260 : 320}
+          cardHeight={mobile ? 350 : 430}
+          verticalSpacing={mobile ? 110 : 88}
+          cardsPerTurn={7}
+          cardRadius={12}
+          edgeFade={0.3}
+          edgeBlur={mobile ? 12 : 9}
+          imageFit="cover"
+          onItemClick={(item: { id?: string }) => {
+            if (!item.id) return;
+            document.dispatchEvent(new CustomEvent('viewer:open', { detail: { id: item.id, group } }));
+          }}
+        />}
     </div>
   );
 }

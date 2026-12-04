@@ -3,10 +3,12 @@
   --plum: #372d36;
   --pink: #e5a9bf;
   --blush: #fddddd;
-  --font-display: 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Inter', Arial, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-  --font-pressure: 'Roboto Flex', sans-serif;
+  --font-display: 'Alex Brush', 'Noto Sans JP Variable', cursive;
+  --font-sans: 'Yuji Syuku', 'Noto Sans JP Variable', serif;
+  --font-accent: 'Syne Tactile', 'Noto Sans JP Variable', sans-serif;
+  --font-mono: 'Syne Tactile', 'Noto Sans JP Variable', sans-serif;
+  --font-script: 'Caveat Variable', 'Yuji Syuku', cursive;
+  --font-pressure: 'Alex Brush', 'Noto Sans JP Variable', cursive;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 0.4s;
   --dur-2: 0.8s;

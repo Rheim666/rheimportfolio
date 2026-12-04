@@ -2,16 +2,19 @@
 import Base from '../layouts/Base.astro';
 import GalleryFallback from '../components/GalleryFallback.astro';
 import Viewer from '../components/Viewer.astro';
+import SpiralGallery from '../components/react/SpiralGallery';
 import SnowBackground from '../components/react/SnowBackground';
 import PressureTitle from '../components/react/PressureTitle';
-import SpiralGallery from '../components/react/SpiralGallery';
 import FlexRow from '../components/react/FlexRow';
 import CircleGallery from '../components/react/CircleGallery';
-import PillNavBar from '../components/react/PillNavBar';
 import TechTitle from '../components/react/TechTitle';
+import FlowerAccent from '../components/react/FlowerAccent';
+import Lanyard from '../components/react/Lanyard';
+import lanyardFront from "../assets/lanyard/Tomorrow I'll be somebody's girlfriend (manga).jpg";
+import lanyardBack from '../assets/lanyard/ciit-logo-1024x655-4148415000.jpg';
 import { allWorks, colorized, bw, selfdev } from '../data/works';
 import { buildGalleryItems } from '../data/galleryItems';
-import { site, navLinks } from '../data/site';
+import { site } from '../data/site';
 
 const colorItems = await buildGalleryItems(colorized);
 const bwItems = await buildGalleryItems(bw);
@@ -19,114 +22,295 @@ const selfItems = await buildGalleryItems(selfdev);
 const allItems = await buildGalleryItems(allWorks);
 ---
 <Base title={`${site.name} — Portfolio`}>
-  <div class="site-nav"><PillNavBar links={navLinks} client:load /></div>
-
+  <Fragment slot="head">
+    {bwItems.map((item) => <link rel="preload" as="image" href={item.src} fetchpriority="high" crossorigin="anonymous" />)}
+    <link rel="preload" as="image" href={lanyardFront.src} fetchpriority="high" crossorigin="anonymous" />
+    <link rel="preload" as="image" href={lanyardBack.src} fetchpriority="high" crossorigin="anonymous" />
+  </Fragment>
   <main>
-    <section id="home" class="hero" aria-labelledby="hero-title">
-      <SnowBackground client:visible />
-      <div class="hero-copy" data-reveal="rise">
-        <PressureTitle text="Portfolio" client:visible />
-        <h1 id="hero-title">{site.name}</h1>
-        <p>{site.tagline}</p>
-        <p>{site.intro}</p>
+    <section id="home" class="hero" aria-label="Portfolio">
+      <SnowBackground client:load color="#b998a9" density={0.075} glow={0.12} opacity={0.62} pixelSize={3} speed={0.42} />
+      <div class="hero-copy">
+        <div class="hero-copy__center">
+          <div class="hero-copy__title" aria-label="Rheim's Portfolio by Rhazzel Dueñas">
+            <PressureTitle client:load text="Rheim's" textColor="#f2e7ec" scale className="hero-pressure hero-pressure--rheim" />
+            <h1 class="hero-pressure--portfolio">Portfolio</h1>
+          </div>
+          <p class="hero-copy__subtitle">illustrator</p>
+        </div>
+        <a class="scroll-cue" href="#about" aria-label="Scroll to artist introduction">
+          <span class="scroll-cue__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6" /><path d="M4 20h16" /></svg>
+          </span>
+          <span class="scroll-cue__label">SCROLL TO DISCOVER</span>
+        </a>
       </div>
-      <a class="scroll-cue" href="#about">Explore</a>
     </section>
 
     <section id="about" class="about" aria-labelledby="about-title">
-      <TechTitle text="About" as="h2" id="about-title" client:visible />
-      <div class="about-copy">
-        {site.bio.map((paragraph) => <p data-reveal="rise">{paragraph}</p>)}
-      </div>
-      <div class="skills">
-        {site.skills.map((group) => (
-          <div data-reveal="fade">
-            <h3>{group.label}</h3>
-            <ul>{group.items.map((item) => <li>{item}</li>)}</ul>
+      <SnowBackground client:visible />
+        <div class="about-frame">
+          <div class="about-trim about-trim--top" aria-hidden="true"><span>✦</span><i></i><span>♡</span><i></i><span>✦</span><i></i><span>♡</span><i></i><span>✦</span></div>
+          <header class="about-header">
+            <span class="about-header__meta">ARTIST PROFILE <i>·</i> NO. 01</span>
+            <TechTitle text="About Me" as="h2" id="about-title" client:visible />
+            <span class="about-header__sub">Rhazzel Akemie <i>✦</i> RHEIM ONLINE</span>
+            <svg class="about-doodle about-doodle--bow" viewBox="0 0 84 54" aria-hidden="true">
+              <path class="doodle-paper" d="M39 26 9 7 4 9l4 29 31-8m6-4L75 7l5 2-4 29-31-8" />
+              <path class="doodle-knot" d="m34 21 15 1 4 8-11 7-8-7Z" />
+              <path class="doodle-detail" d="m13 14 23 14M70 14 49 28" />
+            </svg>
+          </header>
+          <div class="about-layout">
+            <figure class="lanyard-scene" role="group" aria-label="Interactive student ID lanyard. Drag to swing it and click to flip between the artwork and CIIT logo.">
+              <div class="lanyard-scene__frame">
+                <Lanyard
+                  frontImage={lanyardFront.src}
+                  backImage={lanyardBack.src}
+                  className="about-lanyard"
+                  size={0.56}
+                  strapLength={0.42}
+                  strapColor="#aa7b91"
+                  metal="graphite"
+                  breeze={0.16}
+                  client:load
+                />
+                <figcaption class="lanyard-scene__hint">
+                  <span>DRAG TO SWING <i aria-hidden="true">·</i> TAP TO FLIP</span>
+                </figcaption>
+              </div>
+              <span class="lanyard-scene__seal" aria-hidden="true">♡</span>
+            </figure>
+            <article class="about-copy" data-reveal="rise">
+              <div class="about-copy__eyebrow">DIGITAL ARTIST</div>
+              <p class="about-copy__bio">{site.bio}</p>
+              <div class="about-copy__signature" aria-hidden="true">
+                <span>RHEIM</span>
+              </div>
+              <div class="about-copy__stickers" aria-hidden="true">
+                <svg viewBox="0 0 48 32"><path d="M3 19 14 5l8 9L9 27Zm42 0L34 5l-8 9 13 13ZM19 14l10 1 2 7-8 5-6-5Z" /><path d="m8 19 9-9m24 9-9-9" /></svg>
+                <svg viewBox="0 0 40 36"><path d="M20 31 5 17C-1 7 11 1 20 12 29 1 41 7 35 17Z" /><path d="m14 18 4 4 8-9" /></svg>
+                <svg viewBox="0 0 42 36"><path d="M21 2 25 13 38 14 28 22 31 34 21 27 11 34 14 22 4 14 17 13Z" /></svg>
+              </div>
+              <span class="about-copy__corner" aria-hidden="true">✦</span>
+            </article>
           </div>
-        ))}
-      </div>
+          <div class="about-trim about-trim--bottom" aria-hidden="true"><span>♡</span><i></i><span>✦</span><i></i><span>♡</span><i></i><span>✦</span><i></i><span>♡</span></div>
+        </div>
     </section>
 
     <div id="works">
       <section id="colorized" class="colorized" aria-labelledby="colorized-title">
-        <TechTitle text="Colorized" as="h2" id="colorized-title" client:visible />
-        <SpiralGallery items={colorItems} group="colorized" client:visible />
-        <GalleryFallback items={colorItems} group="colorized" />
+        <TechTitle text="Colorized Artworks" as="h2" id="colorized-title" client:visible />
+        <div class="gallery-hint" aria-label="Scroll or drag to explore the spiral. Click an artwork to open it.">
+          <span class="gallery-hint__action">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5" /><path d="M12 7v4m-3 5-2 2m8-2 2 2" /></svg>
+            <span>SCROLL / DRAG</span>
+          </span>
+          <span class="gallery-hint__divider" aria-hidden="true"></span>
+          <span class="gallery-hint__action">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 3 12 11-6 .8-3 5.2L6 3Z" /><path d="m13 16 3 5" /></svg>
+            <span>CLICK TO OPEN</span>
+          </span>
+        </div>
+        <div class="gallery-stage" data-stage="colorized">
+          <div class="flower-accent-layer"><FlowerAccent flower="pink-carnation" client:visible /></div>
+          <SpiralGallery items={colorItems} group="colorized" client:visible />
+          <GalleryFallback items={colorItems} group="colorized" />
+        </div>
       </section>
 
       <section id="bw" class="bw" aria-labelledby="bw-title">
-        <TechTitle text="Black &amp; White" as="h2" id="bw-title" client:visible />
-        <FlexRow items={bwItems} group="bw" client:visible />
-        <GalleryFallback items={bwItems} group="bw" />
+        <TechTitle text={'Black & White'} as="h2" id="bw-title" client:visible />
+        <div class="gallery-hint" aria-label="Swipe or drag to browse. Click an artwork to open it.">
+          <span class="gallery-hint__action">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-5-5 5 5-5 5M9 7 4 12l5 5" /></svg>
+            <span>SWIPE / DRAG</span>
+          </span>
+          <span class="gallery-hint__divider" aria-hidden="true"></span>
+          <span class="gallery-hint__action">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 3 12 11-6 .8-3 5.2L6 3Z" /><path d="m13 16 3 5" /></svg>
+            <span>CLICK TO OPEN</span>
+          </span>
+        </div>
+        <div class="gallery-stage" data-stage="bw">
+          <div class="flower-accent-layer"><FlowerAccent flower="white-carnation" client:visible /></div>
+          <FlexRow items={bwItems} group="bw" client:visible />
+        </div>
       </section>
     </div>
 
     <section id="selfdev" class="selfdev" aria-labelledby="selfdev-title">
       <TechTitle text="Self-development" as="h2" id="selfdev-title" client:visible />
-      <CircleGallery items={selfItems} group="selfdev" client:visible />
-      <GalleryFallback items={selfItems} group="selfdev" />
+      <div class="gallery-hint" aria-label="Swipe left or right to browse. Click an artwork to open it.">
+        <span class="gallery-hint__action">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-5-5 5 5-5 5M9 7 4 12l5 5" /><path d="M12 3v2m0 14v2" /></svg>
+          <span>SWIPE TO BROWSE</span>
+        </span>
+        <span class="gallery-hint__divider" aria-hidden="true"></span>
+        <span class="gallery-hint__action">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 3 12 11-6 .8-3 5.2L6 3Z" /><path d="m13 16 3 5" /></svg>
+          <span>CLICK TO OPEN</span>
+        </span>
+      </div>
+      <div class="gallery-stage selfdev-gallery-stage">
+        <div class="flower-accent-layer"><FlowerAccent flower="carnation-bouquet" client:visible /></div>
+        <CircleGallery items={selfItems} group="selfdev" client:visible />
+        <GalleryFallback items={selfItems} group="selfdev" />
+      </div>
     </section>
 
     <section id="contact" class="contact" aria-labelledby="contact-title">
       <TechTitle text="Contact" as="h2" id="contact-title" client:visible />
-      <p class="contact-link"><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></p>
-      <p class="contact-link"><a href={`tel:${site.contact.phone.replace(/\s/g, '')}`}>{site.contact.phone}</a></p>
-      <div class="profiles">
-        {site.contact.profiles.map((profile) => <a href={profile.url} rel="noreferrer">{profile.label}</a>)}
+      <p class="contact-intro">FOR COMMISSIONS, COLLABORATIONS &amp; ART TALK</p>
+      <div class="contact-grid">
+        <a class="contact-card" href={`mailto:${site.contact.email}`}>
+          <span class="contact-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4.5 7 7.5 6 7.5-6" /></svg>
+          </span>
+          <span class="contact-card__copy"><small>EMAIL</small><strong>{site.contact.email.split('@')[0]}@<wbr />{site.contact.email.split('@')[1]}</strong></span>
+          <span class="contact-card__arrow" aria-hidden="true">↗</span>
+        </a>
+        {site.contact.profiles.map((profile) => {
+          const card = (
+            <>
+              <span class="contact-card__icon" aria-hidden="true">
+                {profile.icon === 'instagram' && <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle class="icon-dot" cx="17.5" cy="6.8" r="1" /></svg>}
+                {profile.icon === 'facebook' && <svg viewBox="0 0 24 24"><path class="icon-fill" d="M13.7 21v-8h2.8l.4-3.1h-3.2v-2c0-.9.3-1.5 1.6-1.5H17V3.6c-.7-.1-1.5-.2-2.6-.2-2.6 0-4.4 1.6-4.4 4.5v2H7v3.1h3V21h3.7Z" /></svg>}
+                {profile.icon === 'discord' && <svg viewBox="0 0 24 24"><path d="M19.7 5.2a17 17 0 0 0-4.2-1.3l-.5 1a15.7 15.7 0 0 0-6 0l-.5-1a17 17 0 0 0-4.2 1.3C1.7 9 1 12.7 1.4 16.4a17 17 0 0 0 5.2 2.6l1.1-1.8-1.7-.8.4-.3a12 12 0 0 0 11.2 0l.4.3-1.7.8 1.1 1.8a17 17 0 0 0 5.2-2.6c.5-4.3-.8-8-3.9-11.2ZM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z" /></svg>}
+              </span>
+              <span class="contact-card__copy"><small>{profile.label.toUpperCase()}</small><strong>{profile.value}</strong></span>
+              {profile.url && <span class="contact-card__arrow" aria-hidden="true">↗</span>}
+            </>
+          );
+          return profile.url
+            ? <a class="contact-card" href={profile.url} target="_blank" rel="noopener noreferrer">{card}</a>
+            : <div class="contact-card" aria-label={`${profile.label}: ${profile.value}`}>{card}</div>;
+        })}
       </div>
+      <p class="contact-signoff"><span>♡</span> THANK YOU <span>♡</span></p>
     </section>
   </main>
 
   <Viewer />
   <script type="application/json" id="viewer-data" set:html={JSON.stringify(allItems)} />
   <script>
-    import { initSmoothScroll } from '../scripts/motion/scroll';
+    import { initHeroAboutParallax } from '../scripts/motion/hero-about-parallax';
     import { initReveals } from '../scripts/motion/reveal';
     import { initViewer } from '../scripts/viewer';
-    const updateTheme = () => {
-      const bw = document.querySelector('#bw')?.getBoundingClientRect();
-      const colorized = document.querySelector('#colorized')?.getBoundingClientRect();
-      const selfdev = document.querySelector('#selfdev')?.getBoundingClientRect();
-      if (bw && bw.top <= innerHeight * 0.45 && bw.bottom >= 0) document.body.dataset.theme = 'light';
-      else document.body.dataset.theme = 'dark';
-    };
-    addEventListener('scroll', updateTheme, { passive: true });
-    updateTheme();
-    initSmoothScroll();
+
+    initHeroAboutParallax();
     initReveals();
     initViewer();
+
+    const themeObserver = new IntersectionObserver(
+      (entries) => {
+        const active = entries.find((entry) => entry.isIntersecting)?.target;
+        if (active instanceof HTMLElement) {
+          document.body.dataset.theme = active.id === 'bw' ? 'light' : 'dark';
+        }
+      },
+      { rootMargin: '-40% 0px -40% 0px', threshold: 0 }
+    );
+
+    document.querySelectorAll('#bw, #selfdev').forEach((section) => themeObserver.observe(section));
   </script>
 </Base>
 
 <style>
-  .site-nav { position: fixed; z-index: 40; left: 50%; bottom: 1.25rem; transform: translateX(-50%); display: flex; gap: .25rem; padding: .35rem; border: 1px solid color-mix(in srgb, var(--pink) 25%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--plum-deep) 84%, transparent); backdrop-filter: blur(12px); }
-  .site-nav a { padding: .55rem .8rem; text-decoration: none; border-radius: 999px; font-size: .78rem; }
-  .hero { position: relative; display: grid; place-items: center; text-align: center; padding: 6rem 1.25rem 7rem; background: radial-gradient(circle at 50% 30%, var(--plum), var(--plum-deep)); }
-  .hero p:first-child { font-family: var(--font-pressure); font-size: clamp(4rem, 14vw, 10rem); margin: 0; color: var(--pink); }
-  .hero-copy { position: relative; z-index: 2; }
-  h1, h2 { font-family: var(--font-display); }
-  h1 { font-size: clamp(2rem, 6vw, 5rem); margin: .25rem 0; }
-  h2 { font-size: clamp(3rem, 8vw, 7rem); text-align: center; }
-  .scroll-cue { position: absolute; bottom: 5rem; }
-  .about, .colorized, .bw, .selfdev, .contact { display: grid; align-content: center; padding: 7rem 1.25rem 8rem; }
-  .about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; }
-  .about h2 { grid-column: 1 / -1; }
-  .about-copy { max-width: 36rem; }
-  .about-copy p { font-size: clamp(1.1rem, 2vw, 1.5rem); line-height: 1.7; }
-  .skills { display: grid; gap: 2rem; }
-  .skills ul { list-style: none; padding: 0; }
-  .skills li { font-size: clamp(1.2rem, 2.5vw, 2.2rem); border-bottom: 1px solid currentColor; padding: .4rem 0; }
-  .colorized { background: var(--plum-deep); }
-  .bw { background: var(--blush); color: var(--plum-deep); }
-  .selfdev { background: var(--plum); }
-  .contact { text-align: center; background: var(--plum-deep); }
-  .contact-link { margin: .5rem; font-family: var(--font-display); font-size: clamp(1.5rem, 5vw, 4rem); }
-  .profiles { display: flex; justify-content: center; gap: 1.5rem; }
-  section[data-live='true'] > .gallery-fallback { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .spiral-live, .flex-live, .circle-live { width: 100%; height: min(72svh, 720px); min-height: 420px; }
+  .hero { position: relative; display: grid; min-height: 100svh; overflow: hidden; isolation: isolate; background-color: #211725; background-image: radial-gradient(ellipse at 50% 42%, #3a2a3b 0, #2a1e2f 58%, #211725 100%); color: #f4d5e0; }
+  .hero-copy { position: relative; z-index: 1; display: grid; width: 100%; min-height: 100svh; grid-template-rows: minmax(0, 1fr) auto; align-items: center; padding: clamp(1.5rem, 4vh, 3rem) clamp(1rem, 5vw, 5rem) clamp(1rem, 2.5vh, 2rem); text-align: center; }
+  .hero-copy__eyebrow { margin: 0; color: #b89dad; font: 500 .65rem/1.5 var(--font-accent); letter-spacing: .24em; }
+  .hero-copy__eyebrow span { padding-inline: .5rem; color: #dfc5d0; }
+  .hero-copy__center { display: grid; width: 100%; justify-items: center; align-content: center; transform: translate3d(0, var(--hero-exit-y, 0), 0); opacity: var(--hero-exit-opacity, 1); will-change: transform, opacity; }
+  .hero-copy__title { display: flex; width: 100%; flex-direction: column; align-items: center; margin: 0; }
+  .hero-copy__subtitle { margin: clamp(.35rem, 1.5vh, 1rem) 0 0; color: #dfc5d0; font: 400 clamp(2rem, 4.5vw, 3.75rem)/1 'Alex Brush', cursive; }
+  .scroll-cue { position: relative; z-index: 3; justify-self: center; display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; padding: .35rem .5rem; color: #bda9b7; text-decoration: none; transition: color .25s ease, transform .25s ease; }
+  .scroll-cue:hover, .scroll-cue:focus-visible { color: #f2e7ec; transform: translateY(-3px); }
+  .scroll-cue:focus-visible { outline: 2px solid #dfc5d0; outline-offset: 3px; }
+  .scroll-cue__icon { display: grid; width: 1rem; height: 1rem; place-items: center; color: inherit; }
+  .scroll-cue__icon svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5; animation: scroll-nudge 1.6s ease-in-out infinite; }
+  .scroll-cue__label { font: 500 .58rem var(--font-accent); letter-spacing: .14em; white-space: nowrap; }
+  @keyframes scroll-nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
+  h1, h2 { font-family: var(--font-display); font-weight: 400; }
+  h1 { font-size: clamp(2.4rem, 7vw, 6rem); margin: .25rem 0; letter-spacing: -.045em; }
+  h2, .section-title { font-size: clamp(2.5rem, 6vw, 5rem); text-align: center; letter-spacing: -.04em; }
+  .section-title { margin: 0 auto 2rem; }
+  .about, .colorized, .bw, .selfdev, .contact { position: relative; display: grid; align-content: center; padding: clamp(4rem, 7vw, 6rem) clamp(1.25rem, 5vw, 5rem); }
+  .about { z-index: 1; }
+  .about { --about-rose: #aa7b91; --about-rose-light: #c69aac; --about-blush: #ead9df; display: block; overflow: hidden; background-color: #170f19; background-image: repeating-linear-gradient(0deg, transparent 0 29px, rgb(198 154 172 / .035) 30px 31px), repeating-linear-gradient(90deg, transparent 0 29px, rgb(198 154 172 / .035) 30px 31px), radial-gradient(ellipse at 50% 50%, #352537, #170f19 75%); }
+  .about > .snow-live { z-index: 0; }
+  .about-frame { position: relative; z-index: 1; width: min(100%, 1240px); margin-inline: auto; padding: clamp(.55rem, 1.6vw, 1.25rem); border: 1px solid var(--about-rose); border-radius: 1.35rem; background: repeating-linear-gradient(135deg, rgb(255 236 242 / .06) 0 2px, transparent 2px 8px), #271b2a; box-shadow: 0 1.5rem 5rem rgb(0 0 0 / .48), 0 0 0 4px #1a111c, 0 0 0 5px rgb(170 123 145 / .35); transform: translate3d(0, var(--about-enter-y, 0), 0) scale(var(--about-enter-scale, 1)); opacity: var(--about-enter-opacity, 1); will-change: transform, opacity; }
+  .about-frame::before { position: absolute; z-index: 3; inset: .35rem; border: 1px dashed rgb(234 217 223 / .32); border-radius: 1rem; content: ""; pointer-events: none; }
+  .about-trim { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-around; gap: .8rem; height: clamp(1.6rem, 3vw, 2.25rem); color: #dfc5d0; background: radial-gradient(circle at 50% 100%, transparent .42rem, #aa7b91 .46rem, #aa7b91 .53rem, transparent .57rem) 0 0 / 1.05rem .68rem repeat-x, linear-gradient(#38243a, #170f19); }
+  .about-trim span { display: grid; width: 1.45rem; height: 1.45rem; flex: 0 0 auto; place-items: center; border: 1px solid #aa7b91; border-radius: 50%; background: #261829; color: #ead9df; font: 1rem/1 var(--font-accent); box-shadow: 0 0 0 3px #241727; }
+  .about-trim i { height: 1px; flex: 1; background: repeating-linear-gradient(90deg, #aa7b91 0 3px, transparent 3px 7px); }
+  .about-header { position: relative; display: grid; min-height: 10rem; justify-items: center; align-content: center; padding: .5rem 1.25rem .85rem; border-block: 4px double #aa7b91; color: #f2e7ec; text-align: center; background: linear-gradient(90deg, #25172a, #493447 50%, #25172a); }
+  .about-header::before, .about-header::after { position: absolute; right: 0; left: 0; height: .45rem; background: radial-gradient(circle at 50% 0, transparent .3rem, #d6bdc8 .34rem, #d6bdc8 .39rem, transparent .43rem) 0 0 / .8rem .45rem repeat-x; content: ""; }
+  .about-header::before { top: -4px; }
+  .about-header::after { bottom: -4px; transform: rotate(180deg); }
+  .about-header__meta, .about-header__sub { color: #d6bdc8; font: 400 clamp(.62rem, .85vw, .78rem)/1.4 var(--font-accent); letter-spacing: .16em; }
+  .about-header__meta i, .about-header__sub i { padding-inline: .5rem; color: #b9859c; font-style: normal; }
+  .about-header__sub { letter-spacing: .1em; }
+  .about-header :global(.section-title-wrap) { width: min(100%, 760px); height: clamp(5.5rem, 9vw, 7.5rem); margin: 0; }
+  .about-doodle { position: absolute; z-index: 1; width: clamp(2.8rem, 5vw, 4.2rem); overflow: visible; fill: none; stroke: #c4aeb9; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; filter: drop-shadow(0 2px 0 rgb(0 0 0 / .32)); }
+  .about-doodle--bow { top: 50%; right: clamp(1rem, 3vw, 2.5rem); transform: translateY(-50%) rotate(5deg); }
+  .about-doodle .doodle-paper { fill: #392b3b; stroke: #c4aeb9; }
+  .about-doodle .doodle-detail { stroke: #d7bec9; stroke-width: 1.8; }
+  .about-doodle .doodle-knot { fill: #aa7b91; stroke: #d0a6b8; }
+  .about-layout { display: grid; grid-template-columns: minmax(250px, .76fr) minmax(0, 1.24fr); align-items: center; gap: clamp(1rem, 2.4vw, 2rem); padding: clamp(1rem, 2.8vw, 2.25rem); border: 1px solid rgb(198 154 172 / .32); background: radial-gradient(circle at 20% 50%, rgb(139 103 124 / .12), transparent 38%), repeating-linear-gradient(45deg, rgb(255 255 255 / .025) 0 1px, transparent 1px 5px), #1c1420; }
+  .about-copy { position: relative; max-width: 56rem; padding: clamp(1.25rem, 2.5vw, 2.2rem); border: 4px double #755466; border-radius: 1.1rem; background: linear-gradient(135deg, rgb(255 255 255 / .35), transparent 40%), #e7d5dc; box-shadow: 0 .7rem 1.5rem rgb(0 0 0 / .3), inset 0 0 0 4px rgb(255 255 255 / .42); color: #211722; }
+  .about-copy::before { position: absolute; top: .55rem; right: .6rem; left: .6rem; height: .55rem; border-block: 1px dashed rgb(89 50 79 / .34); background: radial-gradient(circle, #80677d 1px, transparent 1.5px) 0 50% / .65rem .4rem repeat-x; content: ""; opacity: .8; }
+  .about-copy::after { position: absolute; inset: .35rem; border: 1px dotted rgb(117 84 102 / .5); border-radius: .78rem; content: ""; pointer-events: none; }
+  .about-copy__eyebrow { margin: .25rem 0 1.05rem; padding-bottom: .65rem; border-bottom: 1px solid rgb(58 35 58 / .25); color: #513449; font: 400 clamp(.68rem, .85vw, .78rem)/1.5 var(--font-accent); letter-spacing: .045em; }
+  .about-copy__bio { max-width: 55ch; margin: 0; color: #30242d; font: 400 clamp(1.12rem, 1.36vw, 1.32rem)/1.68 var(--font-sans); }
+  .about-copy__signature { margin-top: clamp(1rem, 1.7vw, 1.45rem); padding-top: .65rem; border-top: 1px solid rgb(58 35 58 / .25); color: #5b4355; font: 400 .68rem/1.6 var(--font-accent); letter-spacing: .035em; }
+  .about-copy__signature span:first-child { color: #81586e; font: 400 1.2rem/1.2 var(--font-accent); }
+  .about-copy__stickers { display: flex; align-items: center; gap: .45rem; margin-top: .75rem; }
+  .about-copy__stickers svg { width: 1.45rem; height: 1.1rem; fill: #b9859c; stroke: #604d61; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; opacity: .88; }
+  .about-copy__stickers svg:nth-child(2) { width: 1.2rem; fill: #d3b5c1; }
+  .about-copy__stickers svg:nth-child(3) { width: 1.2rem; fill: #c8b7c4; }
+  .about-copy__corner { position: absolute; right: .9rem; bottom: .75rem; color: #80677d; font-size: 1rem; }
+  .lanyard-scene { position: relative; isolation: isolate; width: 100%; min-width: 0; height: clamp(29rem, 56svh, 36rem); min-height: 0; margin: 0; border: 4px double #aa7b91; border-radius: 1.2rem; background: repeating-linear-gradient(45deg, rgb(88 59 91 / .075) 0 2px, transparent 2px 7px), #e9dbe1; box-shadow: 0 .7rem 1.5rem rgb(0 0 0 / .35), inset 0 0 0 5px #f4ebef; }
+  .lanyard-scene::before { position: absolute; z-index: -1; inset: .8rem; border: 1px dashed rgb(106 82 100 / .38); border-radius: .85rem; background: radial-gradient(circle at 50% 45%, rgb(185 133 156 / .28), transparent 55%); content: ""; }
+  .lanyard-scene::after { position: absolute; z-index: 4; inset: .35rem; border: 1px dotted rgb(117 84 102 / .55); border-radius: .95rem; content: ""; pointer-events: none; }
+  .lanyard-scene__frame { position: relative; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  .lanyard-scene :global(.about-lanyard) { position: absolute; z-index: 1; inset: 0; }
+  .lanyard-scene__hint { position: absolute; z-index: 3; right: 1rem; bottom: .8rem; left: 1rem; margin: 0; padding: .55rem .35rem .35rem; border-top: 1px solid rgb(92 54 84 / .35); color: #593952; font: 400 .7rem/1.5 var(--font-accent); letter-spacing: .045em; text-align: center; pointer-events: none; }
+  .lanyard-scene__hint i { padding-inline: .35rem; color: #a25876; font-style: normal; }
+  .lanyard-scene__seal { position: absolute; z-index: 4; top: .8rem; right: .8rem; display: grid; width: 2.2rem; height: 2.2rem; place-items: center; border: 2px solid #815273; border-radius: 50%; background: #f9dce9; color: #7d4a6b; font-size: 1.2rem; box-shadow: 0 0 0 3px #f7e3ed; pointer-events: none; }
+  .colorized { color: var(--blush); background: radial-gradient(ellipse at 50% 44%, var(--plum), var(--plum-deep) 76%); gap: clamp(1rem, 3vw, 2rem); }
+  .bw { color: var(--plum-deep); background: linear-gradient(135deg, var(--blush), #f6cbd6); }
+  .selfdev { color: var(--blush); background: radial-gradient(ellipse at 50% 42%, #493b47, var(--plum-deep) 78%); gap: clamp(1rem, 3vw, 2rem); }
+  .contact { justify-items: center; color: var(--blush); text-align: center; background: radial-gradient(ellipse at 50% 35%, #392c39, var(--plum-deep) 72%); }
+  .contact .section-title-wrap { margin-bottom: 0; }
+  .contact-intro { margin: -.25rem 0 2rem; color: color-mix(in srgb, var(--pink) 84%, white); font: 400 .75rem/1.5 var(--font-accent); letter-spacing: .16em; }
+  .contact-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; width: min(100%, 900px); }
+  .contact-card { position: relative; display: flex; min-width: 0; min-height: 92px; align-items: center; gap: 1rem; padding: 1rem 1.2rem; border: 1px solid color-mix(in srgb, var(--pink) 36%, transparent); border-radius: .65rem; background: linear-gradient(115deg, color-mix(in srgb, var(--pink) 8%, var(--plum)), color-mix(in srgb, var(--plum-deep) 94%, transparent)); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--blush) 4%, transparent), 0 12px 30px rgb(0 0 0 / .15); color: var(--blush); text-align: left; text-decoration: none; transition: transform .22s ease, border-color .22s ease, background .22s ease; }
+  a.contact-card:hover { transform: translateY(-3px); border-color: var(--pink); background: linear-gradient(115deg, color-mix(in srgb, var(--pink) 15%, var(--plum)), color-mix(in srgb, var(--plum-deep) 90%, transparent)); }
+  .contact-card:focus-visible { outline: 2px solid var(--blush); outline-offset: 4px; }
+  .contact-card__icon { display: grid; width: 3rem; height: 3rem; flex: 0 0 auto; place-items: center; border: 1px solid color-mix(in srgb, var(--pink) 58%, transparent); border-radius: .8rem; background: color-mix(in srgb, var(--pink) 10%, var(--plum-deep)); color: var(--pink); }
+  .contact-card__icon svg { width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6; }
+  .contact-card__icon .icon-fill { fill: currentColor; stroke: none; }
+  .contact-card__icon .icon-dot { fill: currentColor; stroke: none; }
+  .contact-card__copy { display: grid; min-width: 0; gap: .35rem; }
+  .contact-card__copy small { color: color-mix(in srgb, var(--pink) 82%, white); font: 400 .62rem/1.2 var(--font-accent); letter-spacing: .14em; }
+  .contact-card__copy strong { overflow-wrap: anywhere; color: var(--blush); font: 400 clamp(.95rem, 1.5vw, 1.2rem)/1.35 var(--font-sans); }
+  .contact-card__arrow { margin-left: auto; align-self: flex-start; color: var(--pink); font: 400 1rem/1 var(--font-accent); transition: transform .2s ease; }
+  a.contact-card:hover .contact-card__arrow { transform: translate(2px, -2px); }
+  .contact-signoff { display: flex; align-items: center; gap: .75rem; margin: 1.75rem 0 0; color: color-mix(in srgb, var(--blush) 68%, transparent); font: 400 .65rem/1.5 var(--font-accent); letter-spacing: .15em; }
+  .contact-signoff span { color: var(--pink); font-size: .9rem; }
+  .spiral-live, .flex-live, .circle-live { width: 100%; height: min(74svh, 760px); min-height: 460px; }
   .spiral-live .infinite-spiral { width: 100%; height: 100%; }
+  .spiral-live .infinite-spiral__item { border-color: color-mix(in srgb, var(--pink) 52%, transparent); box-shadow: 0 24px 70px rgb(0 0 0 / .34); }
   .flex-live .flex-carousel { width: 100%; height: 100%; }
-  .circle-live .circular-gallery { width: 100%; height: 100%; }
-  @media (max-width: 700px) { .site-nav { width: calc(100% - 24px); justify-content: space-around; } .site-nav a { padding-inline: .45rem; } .about { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .about-layout { grid-template-columns: minmax(0, 1fr); justify-items: center; } .lanyard-scene { width: min(100%, 390px); height: min(52svh, 420px); min-height: 330px; } .about-copy { width: min(100%, 42rem); } }
+  @media (max-width: 700px) {
+    .hero-copy { padding-inline: .8rem; }
+    .hero-copy__eyebrow { font-size: .55rem; letter-spacing: .16em; }
+    .hero-copy__subtitle { font-size: clamp(2rem, 8vw, 3rem); }
+    .scroll-cue__label { font-size: .52rem; }
+  }
+  @media (max-width: 700px) { .about { padding: 3.5rem .85rem; } .about-frame { padding: .5rem; border-radius: 1rem; } .about-frame::before { inset: .2rem; border-radius: .75rem; } .about-trim { gap: .4rem; height: 1.65rem; } .about-trim span { width: 1.2rem; height: 1.2rem; font-size: .85rem; } .about-header { min-height: 8rem; padding-inline: .5rem; } .about-header__meta, .about-header__sub { font-size: .58rem; letter-spacing: .1em; } .about-header :global(.section-title-wrap) { height: 5.75rem; } .about-doodle { display: none; } .about-layout { gap: .9rem; padding: .75rem; } .lanyard-scene { height: min(52svh, 420px); min-height: 330px; } .lanyard-scene__seal { top: .55rem; right: .55rem; width: 1.9rem; height: 1.9rem; } .about-copy { padding: 1.25rem 1rem; border-width: 4px; } .about-copy__bio { font-size: clamp(1.12rem, 4.6vw, 1.28rem); line-height: 1.68; } .about-copy__eyebrow { font-size: .63rem; } .about-copy__corner { right: .55rem; bottom: .45rem; } .contact-grid { grid-template-columns: minmax(0, 1fr); } .contact-intro { margin-bottom: 1.5rem; font-size: .65rem; } .contact-card { min-height: 78px; padding: .8rem; } .contact-signoff { margin-top: 1.4rem; font-size: .58rem; } .spiral-live, .flex-live, .circle-live { min-height: 400px; height: 62svh; } }
+  @media (prefers-reduced-motion: reduce) { .scroll-cue__icon svg { animation: none !important; } }
 </style>

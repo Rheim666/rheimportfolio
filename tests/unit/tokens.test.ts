@@ -8,5 +8,6 @@ describe('palette tokens', () => {
     expect(css).toContain('#372d36');
     expect(css).toContain('#e5a9bf');
     expect(css).toContain('#fddddd');
+    expect(css).toContain("--font-display: 'Alex Brush'");
   });
 });

@@ -1,10 +1,10 @@
 ---
 import '../styles/global.css';
-import '@fontsource/cormorant-garamond/400.css';
-import '@fontsource/cormorant-garamond/500.css';
-import '@fontsource-variable/inter';
-import '@fontsource-variable/roboto-flex';
-import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/syne-tactile/400.css';
+import '@fontsource/yuji-syuku/latin-400.css';
+import '@fontsource/yuji-syuku/latin-ext-400.css';
+import '@fontsource-variable/caveat';
+import '@fontsource-variable/noto-sans-jp';
 
 interface Props { title: string; description?: string }
 const { title, description = 'Portfolio of Rhazzel Akemie L. Dueñas' } = Astro.props;
@@ -15,7 +15,11 @@ const { title, description = 'Portfolio of Rhazzel Akemie L. Dueñas' } = Astro.
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&display=swap" rel="stylesheet" />
     <title>{title}</title>
+    <slot name="head" />
     <script is:inline>document.documentElement.classList.add('js')</script>
   </head>
   <body data-theme="dark">

@@ -96,6 +96,7 @@ const BEND_PRESETS = {
 const FIT_ASPECT = { portrait: 0.75, square: 1, landscape: 4 / 3 };
 const TAPS = 12;
 const PIXEL_BUDGET = 4.5e6;
+const MAX_ARTWORK_TEXTURE_EDGE = 768;
 const INTRO_DURATION = { rise: 2.1, bloom: 1.6, spin: 2.2, deal: 1.5, fade: 0.35 };
 
 const wrap = (value, size) => ((((value + size / 2) % size) + size) % size) - size / 2;
@@ -149,7 +150,6 @@ void main() {
   float cardAspect = uSize.x / uSize.y;
   float imageAspect = uImage.x / max(uImage.y, 1.0);
   vec2 scale = imageAspect > cardAspect ? vec2(cardAspect / imageAspect, 1.0) : vec2(1.0, imageAspect / cardAspect);
-  scale /= 1.08;
   vec2 uv = vec2(local.x, 1.0 - local.y);
   uv = (uv - 0.5) * scale + 0.5;
   uv.x += uShift * (1.0 - scale.x) * 0.5;
@@ -257,6 +257,7 @@ const Digits = ({ value }) => (
 );
 
 const FlexCarousel = ({
+  enabled = true,
   items = DEFAULT_ITEMS,
   preset = 'liquid',
   intro = 'rise',
@@ -282,6 +283,7 @@ const FlexCarousel = ({
   captureWheel = true,
   onChange,
   onSelect,
+  onIntroStart,
   className = '',
   style
 }) => {
@@ -289,7 +291,7 @@ const FlexCarousel = ({
   const settingsRef = useRef(null);
   const itemsRef = useRef(items);
   const engineRef = useRef(null);
-  const callbacksRef = useRef({ onChange, onSelect });
+  const callbacksRef = useRef({ onChange, onSelect, onIntroStart });
   const [active, setActive] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [focusOpen, setFocusOpen] = useState(false);
@@ -302,7 +304,7 @@ const FlexCarousel = ({
 
   useEffect(() => {
     itemsRef.current = list;
-    callbacksRef.current = { onChange, onSelect };
+    callbacksRef.current = { onChange, onSelect, onIntroStart };
     settingsRef.current = {
       intro,
       cardHeight,
@@ -325,6 +327,7 @@ const FlexCarousel = ({
       interval,
       captureWheel
     };
+    engineRef.current?.setEnabled(enabled);
     engineRef.current?.wake();
   });
 
@@ -383,7 +386,7 @@ const FlexCarousel = ({
       width: 2,
       height: 2,
       depth: false,
-      minFilter: gl.LINEAR_MIPMAP_LINEAR,
+      minFilter: gl.LINEAR,
       magFilter: gl.LINEAR
     });
 
@@ -418,6 +421,7 @@ const FlexCarousel = ({
     const anisotropy = renderer.getExtension('EXT_texture_filter_anisotropic') ? 8 : 0;
 
     let slots = [];
+    const pendingUploads = [];
     let width = 1;
     let height = 1;
     let pos = 0;
@@ -427,7 +431,9 @@ const FlexCarousel = ({
     let wheelAt = 0;
     let raf = 0;
     let last = performance.now();
-    let visible = true;
+    let enabledState = enabled;
+    let intersecting = false;
+    let visible = enabledState && !document.hidden;
     let alive = true;
     let dirty = true;
     let activeIndex = -1;
@@ -442,6 +448,10 @@ const FlexCarousel = ({
     let lift = 1;
     let energy = 0;
     let lastPos = 0;
+    let uploadIdle = 0;
+    let uploadTimer = 0;
+    let carouselAnimating = false;
+    let lastInputAt = -Infinity;
     const lens = { x: 0, y: 0, vx: 0, vy: 0, ready: false };
     const pointer = {
       x: 0,
@@ -456,14 +466,90 @@ const FlexCarousel = ({
       touch: false,
       samples: []
     };
-    const introState = { kind: 'none', t: 0, running: false, done: false, readyAt: 0 };
+    const introState = { kind: 'none', t: 0, running: false, done: false };
     const focus = { index: -1, pending: -1, t: 0, v: 0, target: 0 };
     let instances = [];
 
+    const releasePendingUploads = () => {
+      pendingUploads.forEach(upload => {
+        if (upload.image instanceof ImageBitmap) upload.image.close();
+      });
+      pendingUploads.length = 0;
+    };
+
+    const uploadTexture = upload => {
+      const { slot, image } = upload;
+      slot.texture.image = image;
+      slot.texture.update();
+      slot.bitmap = image instanceof ImageBitmap ? image : null;
+      slot.image = [
+        'naturalWidth' in image ? image.naturalWidth || 1 : image.width || 1,
+        'naturalHeight' in image ? image.naturalHeight || 1 : image.height || 1
+      ];
+      slot.aspect = slot.image[0] / slot.image[1];
+      try {
+        const probe = document.createElement('canvas');
+        probe.width = 8;
+        probe.height = 8;
+        const ctx = probe.getContext('2d', { willReadFrequently: true });
+        if (ctx) {
+          ctx.drawImage(image, 0, 0, 8, 8);
+          const data = ctx.getImageData(0, 0, 8, 8).data;
+          const avg = [0, 0, 0];
+          for (let i = 0; i < data.length; i += 4) {
+            avg[0] += data[i];
+            avg[1] += data[i + 1];
+            avg[2] += data[i + 2];
+          }
+          slot.color = avg.map(v => v / 64 / 255);
+        }
+      } catch {
+        slot.color = [0.5, 0.5, 0.5];
+      }
+      slot.loaded = true;
+      container.dataset.loadedCount = String(slots.reduce((count, current) => count + Number(current.loaded), 0));
+      if (slot.index === 0 || slot.index === activeIndex) container.dataset.ready = 'true';
+      dirty = true;
+    };
+
+    const scheduleUpload = () => {
+      if (!alive || !visible || document.hidden || !pendingUploads.length || uploadIdle || uploadTimer) return;
+      const flush = () => {
+        uploadIdle = 0;
+        uploadTimer = 0;
+        if (!alive || !visible || document.hidden || !pendingUploads.length) return;
+        const quietFor = performance.now() - lastInputAt;
+        if (pointer.down || quietFor < 150) {
+          uploadTimer = window.setTimeout(() => {
+            uploadTimer = 0;
+            scheduleUpload();
+          }, Math.max(16, 150 - quietFor));
+          return;
+        }
+        pendingUploads.sort((a, b) => {
+          const center = activeIndex < 0 ? 0 : activeIndex;
+          const aDistance = Math.abs(a.slot.index - center);
+          const bDistance = Math.abs(b.slot.index - center);
+          return aDistance - bDistance;
+        });
+        const upload = pendingUploads.shift();
+        if (slots.includes(upload.slot)) uploadTexture(upload);
+        else if (upload.image instanceof ImageBitmap) upload.image.close();
+        start();
+        scheduleUpload();
+      };
+
+      if (typeof window.requestIdleCallback === 'function') {
+        uploadIdle = window.requestIdleCallback(flush, { timeout: 100 });
+      } else {
+        uploadTimer = window.setTimeout(flush, 16);
+      }
+    };
+
     const loadSlot = (item, index) => {
       const texture = new Texture(gl, {
-        generateMipmaps: true,
-        minFilter: gl.LINEAR_MIPMAP_LINEAR,
+        generateMipmaps: false,
+        minFilter: gl.LINEAR,
         magFilter: gl.LINEAR,
         anisotropy
       });
@@ -471,6 +557,7 @@ const FlexCarousel = ({
         item,
         index,
         texture,
+        bitmap: null,
         aspect: 0.8,
         loaded: false,
         failed: false,
@@ -482,34 +569,35 @@ const FlexCarousel = ({
       const image = new Image();
       image.crossOrigin = 'anonymous';
       image.decoding = 'async';
-      image.onload = () => {
+      image.fetchPriority = 'high';
+      image.onload = async () => {
         if (!alive || !slots.includes(slot)) return;
-        texture.image = image;
-        texture.update();
-        slot.image = [image.naturalWidth || 1, image.naturalHeight || 1];
-        slot.aspect = slot.image[0] / slot.image[1];
+        const scale = Math.min(1, MAX_ARTWORK_TEXTURE_EDGE / Math.max(image.naturalWidth, image.naturalHeight));
+        let uploadImage = image;
         try {
-          const probe = document.createElement('canvas');
-          probe.width = 8;
-          probe.height = 8;
-          const ctx = probe.getContext('2d', { willReadFrequently: true });
-          if (ctx) {
-            ctx.drawImage(image, 0, 0, 8, 8);
-            const data = ctx.getImageData(0, 0, 8, 8).data;
-            const avg = [0, 0, 0];
-            for (let i = 0; i < data.length; i += 4) {
-              avg[0] += data[i];
-              avg[1] += data[i + 1];
-              avg[2] += data[i + 2];
-            }
-            slot.color = avg.map(v => v / 64 / 255);
+          if (scale < 1) {
+            uploadImage = await createImageBitmap(image, {
+              resizeWidth: Math.max(1, Math.round(image.naturalWidth * scale)),
+              resizeHeight: Math.max(1, Math.round(image.naturalHeight * scale)),
+              resizeQuality: 'high',
+              imageOrientation: 'flipY'
+            });
           }
-        } catch {
-          slot.color = [0.5, 0.5, 0.5];
+          if (!alive || !slots.includes(slot)) {
+            if (uploadImage instanceof ImageBitmap) uploadImage.close();
+            return;
+          }
+          pendingUploads.push({ slot, image: uploadImage });
+          dirty = true;
+          start();
+          scheduleUpload();
+        } catch (error) {
+          if (!alive || !slots.includes(slot)) return;
+          slot.failed = true;
+          console.error(`Unable to prepare artwork texture "${item.title || item.alt || index}".`, error);
+          dirty = true;
+          start();
         }
-        slot.loaded = true;
-        dirty = true;
-        start();
       };
       image.onerror = () => {
         if (!alive) return;
@@ -521,6 +609,7 @@ const FlexCarousel = ({
       slot.dispose = () => {
         image.onload = null;
         image.onerror = null;
+        slot.bitmap?.close();
         gl.deleteTexture(texture.texture);
       };
       return slot;
@@ -528,6 +617,7 @@ const FlexCarousel = ({
 
     const setItems = next => {
       slots.forEach(slot => slot.dispose());
+      releasePendingUploads();
       slots = next.map(loadSlot);
       activeIndex = -1;
       layout = null;
@@ -537,7 +627,6 @@ const FlexCarousel = ({
       focus.v = 0;
       focus.pending = -1;
       setFocusOpen(false);
-      introState.readyAt = performance.now();
       dirty = true;
       start();
     };
@@ -682,6 +771,7 @@ const FlexCarousel = ({
       introState.running = introState.kind !== 'none';
       introState.done = !introState.running;
       introState.t = 0;
+      callbacksRef.current.onIntroStart?.();
       if (introState.done) setRevealed(true);
       if (introState.kind === 'spin') {
         const distance = m.loop * 1.6 + width;
@@ -739,13 +829,10 @@ const FlexCarousel = ({
       }
       layout = m;
 
-      if (!introState.running && !introState.done) {
-        const allSettled = slots.every(slot => slot.loaded || slot.failed);
-        if (allSettled || now - introState.readyAt > 3500) {
-          goal = snapPoint(m, goal);
-          pos = goal;
-          beginIntro(s, m);
-        }
+      if (!introState.running && !introState.done && (slots[0]?.loaded || slots[0]?.failed)) {
+        goal = snapPoint(m, goal);
+        pos = goal;
+        beginIntro(s, m);
       }
       if (introState.running) {
         introState.t = Math.min(1, introState.t + dt / (INTRO_DURATION[introState.kind] || 1));
@@ -889,7 +976,7 @@ const FlexCarousel = ({
         }
       }
 
-      const waiting = !introState.done;
+      const waiting = introState.running;
       if (dirty || animating || pointer.dragging) {
         dirty = false;
         instances = [];
@@ -953,8 +1040,6 @@ const FlexCarousel = ({
         }
         renderer.bindFramebuffer();
         target.texture.bind();
-        gl.generateMipmap(gl.TEXTURE_2D);
-
         lensUniforms.uResolution.value = [width, height];
         lensUniforms.uDpr.value = dpr;
         lensUniforms.uCenter.value = [lensX, lens.y];
@@ -988,13 +1073,37 @@ const FlexCarousel = ({
         else container.removeAttribute('data-hover');
       }
 
-      if (visible && (animating || waiting || dirty || pointer.down)) raf = requestAnimationFrame(frame);
+      carouselAnimating = animating || waiting || pointer.down;
+      if (visible && (carouselAnimating || dirty || pointer.down)) raf = requestAnimationFrame(frame);
+      if (!raf) scheduleUpload();
     };
 
     const start = () => {
       if (raf || !visible || !alive) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
+    };
+
+    const updateVisibility = () => {
+      const nextVisible = enabledState && intersecting && !document.hidden;
+      if (visible === nextVisible) {
+        if (visible) {
+          start();
+          scheduleUpload();
+        }
+        return;
+      }
+      visible = nextVisible;
+      if (visible) {
+        start();
+        scheduleUpload();
+      } else {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        pointer.down = false;
+        pointer.dragging = false;
+        container.removeAttribute('data-dragging');
+      }
     };
 
     const localPoint = e => {
@@ -1005,6 +1114,7 @@ const FlexCarousel = ({
     const onPointerDown = e => {
       if (e.button !== undefined && e.button > 0) return;
       skipIntro();
+      lastInputAt = performance.now();
       const [x, y] = localPoint(e);
       pointer.down = true;
       pointer.id = e.pointerId;
@@ -1068,7 +1178,9 @@ const FlexCarousel = ({
     const onPointerUp = e => {
       if (!pointer.down || e.pointerId !== pointer.id) return;
       pointer.down = false;
+      lastInputAt = performance.now();
       container.removeAttribute('data-dragging');
+      scheduleUpload();
       const s = settingsRef.current;
       if (!s) return;
       const m = metrics(s);
@@ -1114,8 +1226,10 @@ const FlexCarousel = ({
 
     const onPointerCancel = () => {
       pointer.down = false;
+      lastInputAt = performance.now();
       pointer.dragging = false;
       container.removeAttribute('data-dragging');
+      scheduleUpload();
       const s = settingsRef.current;
       if (!s) return;
       goal = snapPoint(metrics(s), pos);
@@ -1124,8 +1238,10 @@ const FlexCarousel = ({
     };
 
     const onWheel = e => {
+      lastInputAt = performance.now();
+      scheduleUpload();
       const s = settingsRef.current;
-      if (!s || e.ctrlKey) return;
+      if (!s || e.ctrlKey || !s.captureWheel) return;
       let dx = e.deltaX;
       let dy = e.deltaY;
       if (e.shiftKey && Math.abs(dx) < Math.abs(dy)) {
@@ -1134,7 +1250,6 @@ const FlexCarousel = ({
       }
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? height : 1;
       const horizontal = Math.abs(dx) > Math.abs(dy);
-      if (!horizontal && !s.captureWheel) return;
       e.preventDefault();
       skipIntro();
       interactedAt = performance.now();
@@ -1149,6 +1264,8 @@ const FlexCarousel = ({
     const onKeyDown = e => {
       const s = settingsRef.current;
       if (!s) return;
+      lastInputAt = performance.now();
+      scheduleUpload();
       const m = metrics(s);
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         e.preventDefault();
@@ -1187,7 +1304,11 @@ const FlexCarousel = ({
       hasFocus = false;
     };
     const onVisibility = () => {
-      if (!document.hidden) start();
+      updateVisibility();
+    };
+    const onPageScroll = () => {
+      lastInputAt = performance.now();
+      scheduleUpload();
     };
 
     container.addEventListener('pointerdown', onPointerDown);
@@ -1200,12 +1321,13 @@ const FlexCarousel = ({
     container.addEventListener('focus', onFocus);
     container.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('scroll', onPageScroll, { passive: true });
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     const intersectionObserver = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      start();
+      intersecting = entry.isIntersecting;
+      updateVisibility();
     });
     intersectionObserver.observe(container);
 
@@ -1213,6 +1335,11 @@ const FlexCarousel = ({
       wake: () => {
         dirty = true;
         start();
+      },
+      setEnabled: nextEnabled => {
+        if (enabledState === nextEnabled) return;
+        enabledState = nextEnabled;
+        updateVisibility();
       },
       setItems
     };
@@ -1237,6 +1364,10 @@ const FlexCarousel = ({
       container.removeEventListener('focus', onFocus);
       container.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('scroll', onPageScroll);
+      if (uploadIdle && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(uploadIdle);
+      if (uploadTimer) window.clearTimeout(uploadTimer);
+      releasePendingUploads();
       slots.forEach(slot => slot.dispose());
       slots = [];
       gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -1251,6 +1382,7 @@ const FlexCarousel = ({
     <div
       ref={containerRef}
       className={`flex-carousel ${className}`.trim()}
+      data-enabled={enabled ? 'true' : 'false'}
       style={{ ...style, '--flex-carousel-half': `${Math.min(Math.max(cardHeight, 0.05), 1) * 50}%` }}
       role="region"
       aria-roledescription="carousel"

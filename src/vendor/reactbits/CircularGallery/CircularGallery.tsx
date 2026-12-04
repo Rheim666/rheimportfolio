@@ -245,9 +245,12 @@ const CircularGallery = ({
   snap = true,
   autoScroll = 0,
   openOnClick = true,
+  loop = true,
+  captureWheel = true,
   intro = true,
   onItemClick,
   onActiveChange,
+  onReady,
   dpr,
   className = '',
   style,
@@ -281,9 +284,12 @@ const CircularGallery = ({
     snap,
     autoScroll,
     openOnClick,
+    loop,
+    captureWheel,
     intro,
     onItemClick,
     onActiveChange,
+    onReady,
     dpr
   };
   const settingsRef = useRef(settings);
@@ -397,6 +403,7 @@ const CircularGallery = ({
     let snapTimer = 0;
     let lastItems = null;
     let typing = false;
+    let hasReportedReady = false;
 
     const textureFor = url => {
       const existing = textures.get(url);
@@ -492,15 +499,16 @@ const CircularGallery = ({
         const width = Math.min(view.width - margin * 2, (view.height - margin * 2 - captionSpace) * aspect);
         return { width, height: width / aspect, y: captionSpace / 2, titleSpace };
       };
-      const activeFrame = openFrame(list[wrap(state.active, count)]);
+      const activeIndex = s.loop ? wrap(state.active, count) : clamp(state.active, 0, count - 1);
+      const activeFrame = openFrame(list[activeIndex]);
       const spread = Math.max(0, activeFrame.width / 2 - w / 2);
       const activeX = state.active * spacing - scroll;
-      const first = Math.floor((scroll - view.width / 2 - spacing * 2) / spacing);
-      const lastSlot = Math.ceil((scroll + view.width / 2 + spacing * 2) / spacing);
+      const first = s.loop ? Math.floor((scroll - view.width / 2 - spacing * 2) / spacing) : 0;
+      const lastSlot = s.loop ? Math.ceil((scroll + view.width / 2 + spacing * 2) / spacing) : count - 1;
       const next = [];
       let lead = null;
       for (let slot = first; slot <= lastSlot; slot++) {
-        const index = wrap(slot, count);
+        const index = s.loop ? wrap(slot, count) : slot;
         const item = list[index];
         const entry = textureFor(item.image);
         const focus = ease(state.focus.get(slot) || 0);
@@ -651,14 +659,20 @@ const CircularGallery = ({
       caption.style.fontSize = `${captionSize() * 0.8}px`;
     };
 
-    const nearest = () => Math.round(state.target / Math.max(state.spacing, 1));
+    const nearest = () => {
+      const slot = Math.round(state.target / Math.max(state.spacing, 1));
+      return settingsRef.current.loop
+        ? slot
+        : clamp(slot, 0, settingsRef.current.items.length - 1);
+    };
 
     const setSlot = (slot, announce = true) => {
       const s = settingsRef.current;
-      state.target = slot * state.spacing;
-      if (slot !== state.active) {
-        state.active = slot;
-        const index = wrap(slot, s.items.length);
+      const nextSlot = s.loop ? slot : clamp(slot, 0, s.items.length - 1);
+      state.target = nextSlot * state.spacing;
+      if (nextSlot !== state.active) {
+        state.active = nextSlot;
+        const index = s.loop ? wrap(nextSlot, s.items.length) : nextSlot;
         if (announce) setActive(index);
         s.onActiveChange?.(index);
       }
@@ -695,6 +709,7 @@ const CircularGallery = ({
       }
       const idle = now - state.lastInput > 1800;
       const auto =
+        s.loop &&
         s.autoScroll &&
         !reduce &&
         !state.drag &&
@@ -749,12 +764,16 @@ const CircularGallery = ({
       const slot = auto ? Math.round(state.scroll / Math.max(state.spacing, 1)) : nearest();
       if (slot !== state.active && !state.drag) {
         state.active = slot;
-        const index = wrap(slot, s.items.length);
+        const index = s.loop ? wrap(slot, s.items.length) : clamp(slot, 0, s.items.length - 1);
         setActive(index);
         s.onActiveChange?.(index);
       }
       const metrics = layout();
       draw(metrics);
+      if (!hasReportedReady) {
+        hasReportedReady = true;
+        settingsRef.current.onReady?.();
+      }
       placeLabels(metrics);
       const moving =
         (s.autoScroll && !reduce) ||
@@ -828,7 +847,8 @@ const CircularGallery = ({
     const snapNow = () => {
       const s = settingsRef.current;
       if (!s.snap && state.open < 0.5) return;
-      setSlot(nearest());
+      const slot = nearest();
+      setSlot(s.loop ? slot : clamp(slot, 0, s.items.length - 1));
     };
 
     const onPointerDown = event => {
@@ -863,7 +883,9 @@ const CircularGallery = ({
           setPointer(null);
         }
         if (drag.moved) {
-          state.target = drag.start - dx * (settingsRef.current.scrollSpeed / 2);
+          const s = settingsRef.current;
+          const target = drag.start - dx * (s.scrollSpeed / 2);
+          state.target = s.loop ? target : clamp(target, 0, Math.max(0, (s.items.length - 1) * state.spacing));
           drag.samples.push({ x: event.clientX, t: performance.now() });
           if (drag.samples.length > 6) drag.samples.shift();
           state.lastInput = performance.now();
@@ -888,6 +910,9 @@ const CircularGallery = ({
           const span = Math.max(b.t - a.t, 16);
           const speed = ((b.x - a.x) / span) * 1000;
           state.target -= speed * 0.18 * (settingsRef.current.scrollSpeed / 2);
+          if (!settingsRef.current.loop) {
+            state.target = clamp(state.target, 0, Math.max(0, (settingsRef.current.items.length - 1) * state.spacing));
+          }
         }
         snapNow();
         return;
@@ -920,11 +945,14 @@ const CircularGallery = ({
     };
 
     const onWheel = event => {
+      if (!settingsRef.current.captureWheel) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? view.height : 1;
       const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
       if (!delta) return;
       event.preventDefault();
-      state.target += delta * unit * (settingsRef.current.scrollSpeed / 2);
+      const s = settingsRef.current;
+      const target = state.target + delta * unit * (s.scrollSpeed / 2);
+      state.target = s.loop ? target : clamp(target, 0, Math.max(0, (s.items.length - 1) * state.spacing));
       state.lastInput = performance.now();
       clearTimeout(snapTimer);
       snapTimer = setTimeout(snapNow, 140);
@@ -933,20 +961,22 @@ const CircularGallery = ({
 
     const onKeyDown = event => {
       const s = settingsRef.current;
-      const step = STEPS[event.key];
+      const step = s.loop ? STEPS[event.key] : event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       state.lastInput = performance.now();
       if (step) {
         event.preventDefault();
         if (container.contains(document.activeElement) && document.activeElement !== container) state.keyboard = true;
         setSlot(nearest() + step);
-        const index = wrap(state.active, s.items.length);
+        const index = s.loop ? wrap(state.active, s.items.length) : state.active;
         if (container.contains(document.activeElement)) buttonsRef.current[index]?.focus({ preventScroll: true });
         return;
       }
       if (event.key === 'Home' || event.key === 'End') {
         event.preventDefault();
         const base = nearest() - wrap(nearest(), s.items.length);
-        setSlot(event.key === 'Home' ? base : base + s.items.length - 1);
+        setSlot(s.loop
+          ? event.key === 'Home' ? base : base + s.items.length - 1
+          : event.key === 'Home' ? 0 : s.items.length - 1);
         return;
       }
       if (event.key === 'Escape' && state.openTarget > 0) {
@@ -1008,6 +1038,7 @@ const CircularGallery = ({
 
     const slotFor = index => {
       const count = settingsRef.current.items.length;
+      if (!settingsRef.current.loop) return clamp(index, 0, count - 1);
       const slot = nearest();
       const base = slot - wrap(slot, count) + index;
       return [base - count, base, base + count].reduce((best, value) =>

@@ -1,10 +1,12 @@
 <dialog id="artwork-viewer" aria-labelledby="viewer-title" aria-modal="true">
-  <button class="viewer-close" type="button" aria-label="Close artwork viewer">Close</button>
+  <button class="viewer-close" type="button" aria-label="Close artwork viewer">×</button>
   <button class="viewer-prev" type="button" aria-label="Previous artwork">←</button>
   <div class="viewer-stage">
+    <p class="viewer-image-status" aria-live="polite"></p>
     <img id="viewer-image" alt="" />
   </div>
   <aside class="viewer-copy">
+    <span class="viewer-eyebrow">ARTWORK / <span id="viewer-index">01</span></span>
     <h2 id="viewer-title"></h2>
     <p id="viewer-meta"></p>
     <p id="viewer-description"></p>
@@ -17,15 +19,31 @@
 </dialog>
 
 <style>
-  dialog { width: min(1180px, calc(100vw - 32px)); max-height: calc(100svh - 32px); border: 0; padding: 0; color: var(--blush); background: color-mix(in srgb, var(--plum-deep) 94%, transparent); box-shadow: 0 30px 100px rgba(0,0,0,.5); }
+  dialog { position: fixed; width: min(1280px, calc(100vw - 48px)); max-width: none; max-height: calc(100svh - 48px); border: 1px solid color-mix(in srgb, var(--pink) 24%, transparent); padding: 0; color: var(--blush); background: var(--plum-deep); box-shadow: 0 30px 100px rgba(0,0,0,.55); overflow: hidden; }
   dialog::backdrop { background: rgba(36,26,34,.88); backdrop-filter: blur(12px); }
-  dialog[open] { display: grid; grid-template-columns: 56px 1fr 260px 56px; align-items: center; }
-  .viewer-stage { min-width: 0; height: min(82svh, 760px); display: grid; place-items: center; overflow: hidden; }
-  .viewer-stage img { width: auto; height: auto; max-width: 100%; max-height: 82svh; object-fit: contain; }
+  dialog[open] { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(240px, 320px) 64px; align-items: center; animation: viewer-enter .55s var(--ease-out) both; }
+  dialog[open]::backdrop { animation: backdrop-enter .4s ease both; }
+  .viewer-stage { position: relative; min-width: 0; height: min(82svh, 820px); display: grid; place-items: center; overflow: hidden; background: radial-gradient(ellipse at center, var(--plum) 0%, var(--plum-deep) 70%); }
+  .viewer-image-status { position: absolute; z-index: 1; inset: auto 1rem 1rem; margin: 0; color: var(--blush); font-size: .9rem; text-align: center; }
+  .viewer-stage[data-loading] .viewer-image-status:empty { font-size: 0; }
+  .viewer-stage[data-loading] .viewer-image-status:empty::after { display: block; width: 28px; height: 28px; margin: auto; border: 2px solid color-mix(in srgb, var(--blush) 30%, transparent); border-top-color: var(--pink); border-radius: 50%; content: ""; animation: viewer-spin .7s linear infinite; }
+  .viewer-stage img { width: auto; height: auto; max-width: 100%; max-height: 82svh; object-fit: contain; transform-origin: center; transition: transform .28s var(--ease-out); }
+  .viewer-stage img.is-entering { animation: artwork-enter .7s var(--ease-out) both; }
   .viewer-copy { padding: 1.5rem; align-self: end; }
-  .viewer-copy h2 { text-align: left; font-size: clamp(1.8rem, 4vw, 3.5rem); }
-  .viewer-close { position: absolute; right: 1rem; top: 1rem; z-index: 2; }
-  .viewer-prev, .viewer-next { border: 0; background: transparent; color: inherit; font-size: 2rem; cursor: pointer; }
-  .zoom-controls { position: absolute; left: 1rem; bottom: 1rem; }
-  @media (max-width: 700px) { dialog[open] { grid-template-columns: 44px 1fr 44px; grid-template-rows: minmax(55svh, 1fr) auto; } .viewer-copy { grid-column: 1 / -1; grid-row: 2; padding: 1rem; } .viewer-stage { grid-column: 2; grid-row: 1; height: 55svh; } .viewer-prev { grid-column: 1; } .viewer-next { grid-column: 3; } }
+  .viewer-eyebrow { color: var(--pink); font: 600 .68rem var(--font-mono); letter-spacing: .14em; }
+  .viewer-copy h2 { text-align: left; font-size: clamp(1.8rem, 3vw, 3.5rem); line-height: 1.1; }
+  .viewer-copy p { line-height: 1.7; }
+  .viewer-close { position: absolute; right: 1rem; top: 1rem; z-index: 2; width: 42px; height: 42px; border: 1px solid color-mix(in srgb, var(--pink) 35%, transparent); border-radius: 50%; color: var(--blush); background: var(--plum); font-size: 1.8rem; cursor: pointer; transition: transform .2s ease, background .2s ease; }
+  .viewer-close:hover { transform: rotate(90deg); background: var(--pink); color: var(--plum-deep); }
+  .viewer-prev, .viewer-next { width: 48px; height: 48px; margin-inline: auto; border: 1px solid color-mix(in srgb, var(--pink) 35%, transparent); border-radius: 50%; background: transparent; color: inherit; font-size: 1.5rem; cursor: pointer; transition: transform .2s ease, background .2s ease; }
+  .viewer-prev:hover, .viewer-next:hover { transform: scale(1.08); background: var(--pink); color: var(--plum-deep); }
+  .zoom-controls { position: absolute; left: 1rem; bottom: 1rem; display: flex; gap: .5rem; }
+  .zoom-controls[hidden] { display: none; }
+  .zoom-controls button { width: 38px; height: 38px; border: 1px solid color-mix(in srgb, var(--pink) 35%, transparent); border-radius: 50%; color: inherit; background: var(--plum); font-size: 1.2rem; cursor: pointer; }
+  @keyframes viewer-enter { from { opacity: 0; transform: translateY(28px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes artwork-enter { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+  @keyframes viewer-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { dialog[open], dialog[open]::backdrop, .viewer-stage img { animation: none; transition: none; } }
+  @media (max-width: 700px) { dialog { width: calc(100vw - 24px); max-height: calc(100svh - 24px); } dialog[open] { grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-rows: minmax(52svh, 1fr) auto; } .viewer-copy { grid-column: 1 / -1; grid-row: 2; padding: 1rem 1.25rem 1.5rem; } .viewer-stage { grid-column: 2; grid-row: 1; height: 52svh; } .viewer-stage img { max-height: 52svh; } .viewer-prev { grid-column: 1; } .viewer-next { grid-column: 3; } }
 </style>

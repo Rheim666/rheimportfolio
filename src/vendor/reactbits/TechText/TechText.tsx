@@ -871,6 +871,7 @@ const TechText = ({
       });
       if (presence > 0.001) drawReveal(s);
       drawFrame(s, accent);
+      container.dataset.ready = 'true';
 
       const settling =
         moving ||
@@ -879,7 +880,7 @@ const TechText = ({
         (guideAlpha > 0.005 && guideAlpha < 0.995) ||
         Math.abs(presence - (s.reveal === 'area' && active && dragging < 0 ? 1 : 0)) > 0.002 ||
         (frame.alpha > 0.01 && frame.alpha < 0.99);
-      if ((active || settling) && visible && alive) raf = requestAnimationFrame(tick);
+      if (settling && visible && alive) raf = requestAnimationFrame(tick);
     };
 
     const wake = () => {

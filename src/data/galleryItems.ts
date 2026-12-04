@@ -16,7 +16,7 @@ export interface GalleryItem {
   caption?: string;
 }
 
-export const GALLERY_MAX_PX = 1600;
+export const GALLERY_MAX_PX = 1024;
 export const FULL_MAX_PX = 2400;
 
 export async function buildGalleryItems(works: Artwork[]): Promise<GalleryItem[]> {
